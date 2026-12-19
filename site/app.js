@@ -141,7 +141,7 @@ function toast(text) {
 const THUMB = {
   dunes: 'linear-gradient(#2b3a7a, #e9837a 58%, #ffd08a)',
   chart: 'linear-gradient(135deg, #0f172a, #1e3a8a 60%, #38bdf8)',
-  shot: 'linear-gradient(135deg, #6fb0ff, #b58cff 55%, #ff9d6c)',
+  shot: 'url(assets/wallpaper.jpg)',
 };
 let items = [
   { kind: 'text', mono: true, text: 'git commit -m "feat: glass panel"', c: '#1d1d1f', age: 1 },
