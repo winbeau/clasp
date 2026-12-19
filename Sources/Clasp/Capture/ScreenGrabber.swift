@@ -42,7 +42,11 @@ enum ScreenGrabber {
     private static func currentDisplays(refresh: Bool = false) async throws -> [CGDirectDisplayID: SCDisplay] {
         let wanted = Set(NSScreen.screens.map(\.displayID))
         if !refresh, wanted.isSubset(of: displays.keys) { return displays }
+        let start = CFAbsoluteTimeGetCurrent()
         let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+        #if DEBUG
+        NSLog("TIMING display query took %.1f ms", (CFAbsoluteTimeGetCurrent() - start) * 1000)
+        #endif
         displays = Dictionary(content.displays.map { ($0.displayID, $0) }, uniquingKeysWith: { first, _ in first })
         return displays
     }
@@ -51,7 +55,12 @@ enum ScreenGrabber {
     @MainActor
     static func grabAll(only: NSScreen? = nil) async throws -> [ScreenShot] {
         do {
-            return try await grab(only: only, displays: try await currentDisplays())
+            let start = CFAbsoluteTimeGetCurrent()
+            let shots = try await grab(only: only, displays: try await currentDisplays())
+            #if DEBUG
+            NSLog("TIMING screen grab took %.1f ms", (CFAbsoluteTimeGetCurrent() - start) * 1000)
+            #endif
+            return shots
         } catch {
             // 留着的显示器对象可能已经失效（比如刚睡眠唤醒），重新查一次再试。
             return try await grab(only: only, displays: try await currentDisplays(refresh: true))
