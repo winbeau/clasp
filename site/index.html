@@ -104,23 +104,18 @@
           <div class="hist glass" id="hist">
             <label class="search">
               <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-              <input id="query" type="text" autocomplete="off" spellcheck="false" data-i18n-ph="hist.search" placeholder="Search clipboard history">
+              <input id="query" type="text" autocomplete="off" spellcheck="false" data-i18n-ph="hist.search" placeholder="Search">
+              <svg class="more" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg>
             </label>
-            <div class="seg" id="seg" role="tablist">
-              <button type="button" data-kind="all" class="on" data-i18n="hist.all">All</button>
-              <button type="button" data-kind="text" data-i18n="hist.text">Text</button>
-              <button type="button" data-kind="image" data-i18n="hist.image">Images</button>
-            </div>
             <div class="rows" id="rows"></div>
-            <div class="hist-foot"><span id="count"></span><span data-i18n="hist.hint">↩ Paste · ⌘T Pin · ⌘P Keep · ⌘⌫ Delete</span></div>
           </div>
 
           <!-- 框选遮罩 -->
           <div class="shot" id="shot" hidden>
             <div class="dim" id="dim"></div>
-            <div class="sel" id="sel" hidden><b id="badge"></b><div class="ocr-layer" id="ocrLayer"></div></div>
+            <div class="sel" id="sel" hidden><div class="ocr-layer" id="ocrLayer"></div></div>
             <div class="tools glass" id="tools" hidden></div>
-            <div class="rec-bar glass" id="recBar" hidden><i></i><span id="recTime">00:00</span><button type="button" id="recStop" data-i18n="rec.stop">Stop</button></div>
+            <div class="rec-bar glass" id="recBar" hidden><i></i><span id="recTime">0:00</span><button type="button" id="recStop" data-i18n-label="rec.stop" aria-label="Stop"></button></div>
           </div>
 
           <div class="toast glass" id="toast" hidden></div>

@@ -55,7 +55,9 @@ Clasp needs two permissions, both under **System Settings › Privacy & Security
 | **Screen & System Audio Recording** | Screenshots and recording |
 | **Accessibility** | Pasting the chosen history entry into the front app, and snapping the selection to interface elements |
 
-Clipboard history works without either. If another clipboard or screenshot tool already holds <kbd>⌘</kbd><kbd>1</kbd> / <kbd>⌘</kbd><kbd>2</kbd>, quit it or rebind in Settings — Settings marks a shortcut that could not be registered.
+Clipboard history works without either. `open "clasp://permissions"` asks the system for whichever is still missing; after that it is a switch in the list. Screenshots and recordings are saved to Downloads by default, and macOS asks once whether Clasp may use that folder.
+
+ If another clipboard or screenshot tool already holds <kbd>⌘</kbd><kbd>1</kbd> / <kbd>⌘</kbd><kbd>2</kbd>, quit it or rebind in Settings — Settings marks a shortcut that could not be registered.
 
 ## Shortcuts
 
@@ -94,7 +96,7 @@ Clipboard history works without either. If another clipboard or screenshot tool 
 
 **On a pin**: drag across text to select it, drag elsewhere to move, scroll or pinch to zoom, <kbd>⌘</kbd><kbd>0</kbd> resets the size, <kbd>⌘</kbd><kbd>C</kbd> copies the selected text (or the image when nothing is selected), <kbd>⌘</kbd><kbd>A</kbd> selects all text, <kbd>⌘</kbd><kbd>E</kbd> shows where text was found, <kbd>⌘</kbd><kbd>S</kbd> saves, right-click for the menu, double-click or <kbd>Esc</kbd> to close.
 
-Clasp also answers a URL scheme, which is handy for scripts and launchers: `clasp://screenshot`, `clasp://record`, `clasp://history`, `clasp://pin`, `clasp://settings`.
+Clasp also answers a URL scheme, which is handy for scripts and launchers: `clasp://screenshot`, `clasp://record`, `clasp://history`, `clasp://pin`, `clasp://settings`, `clasp://permissions`.
 
 With a `rect` (points, origin at the top-left of the main display — the same as `screencapture -R`) the first two skip the selection step:
 
@@ -109,13 +111,14 @@ Swift, AppKit and SwiftUI with the system's Liquid Glass materials. System frame
 
 | Part | Built on |
 |---|---|
-| Clipboard history | Polls `NSPasteboard.changeCount`; honours the [nspasteboard.org](http://nspasteboard.org) concealed / transient / auto-generated markers; a JSON index plus PNG files under `~/Library/Application Support/Clasp` |
+| Clipboard history | Polls `NSPasteboard.changeCount`; honours the [nspasteboard.org](http://nspasteboard.org) concealed / transient / auto-generated markers; a JSON index plus PNG files under `~/Library/Application Support/Clasp`. Search is a substring scan over cached lowercase bytes |
 | Global shortcuts | Carbon `RegisterEventHotKey` — works without Accessibility permission |
 | Screen freeze | ScreenCaptureKit `SCScreenshotManager`, one borderless overlay window per display |
 | Smart selection | `CGWindowListCopyWindowInfo` for windows, then the Accessibility element under the pointer inside that app |
 | Text recognition | Vision `VNRecognizeTextRequest`, accurate level, Simplified and Traditional Chinese plus English. Warmed up in the background at launch, because the system takes around 15 seconds to prepare the model the first time a newly installed app uses it |
 | Recording | `SCStream` cropped to the region, written by `SCRecordingOutput` |
 | Pins and panels | Non-activating `NSPanel`s, so the app you were in keeps focus |
+| Staying responsive | Image encoding, conversion, hashing and disk writes run off the main thread. Copying a screenshot only declares the formats on the pasteboard: the PNG is encoded in the background and the TIFF is produced only if an app asks for it. Changes to the history index are batched before they are written |
 
 ## Build and run
 

@@ -55,7 +55,9 @@ Clasp 需要两项权限，都在「系统设置 › 隐私与安全性」里：
 | **录屏与系统录音** | 截图和录屏 |
 | **辅助功能** | 把选中的历史记录粘贴到当前应用；让选区吸附界面元素 |
 
-只用剪贴板历史的话两项都不需要。如果已经有别的剪贴板或截图工具占着 <kbd>⌘</kbd><kbd>1</kbd> / <kbd>⌘</kbd><kbd>2</kbd>，先退出它，或者在设置里改键；注册失败的快捷键，设置里会标出来。
+只用剪贴板历史的话两项都不需要。`open "clasp://permissions"` 会向系统申请还没拿到的那几项，之后在列表里打开开关即可。截图和录屏默认存进「下载」，第一次保存时系统会问一次是否允许访问这个文件夹。
+
+如果已经有别的剪贴板或截图工具占着 <kbd>⌘</kbd><kbd>1</kbd> / <kbd>⌘</kbd><kbd>2</kbd>，先退出它，或者在设置里改键；注册失败的快捷键，设置里会标出来。
 
 ## 快捷键
 
@@ -94,7 +96,7 @@ Clasp 需要两项权限，都在「系统设置 › 隐私与安全性」里：
 
 **贴图上**：在文字上拖动是选字，拖其他位置是移动；滚轮或双指缩放，<kbd>⌘</kbd><kbd>0</kbd> 恢复原大小；<kbd>⌘</kbd><kbd>C</kbd> 复制选中的文字（没选中时复制图片），<kbd>⌘</kbd><kbd>A</kbd> 全选文字，<kbd>⌘</kbd><kbd>E</kbd> 显示识别出文字的位置，<kbd>⌘</kbd><kbd>S</kbd> 保存；右键出菜单，双击或 <kbd>Esc</kbd> 关闭。
 
-Clasp 还响应一组 URL，方便脚本和启动器调用：`clasp://screenshot`、`clasp://record`、`clasp://history`、`clasp://pin`、`clasp://settings`。
+Clasp 还响应一组 URL，方便脚本和启动器调用：`clasp://screenshot`、`clasp://record`、`clasp://history`、`clasp://pin`、`clasp://settings`、`clasp://permissions`。
 
 前两个带上 `rect`（单位是点，原点在主屏左上角，和 `screencapture -R` 一样）就跳过框选这一步：
 
@@ -109,13 +111,14 @@ Swift、AppKit 和 SwiftUI，界面用系统的液态玻璃材质。只用系统
 
 | 部分 | 依靠什么 |
 |---|---|
-| 剪贴板历史 | 轮询 `NSPasteboard.changeCount`；遵守 [nspasteboard.org](http://nspasteboard.org) 的隐藏、临时、自动生成标记；一个 JSON 索引加 PNG 文件，放在 `~/Library/Application Support/Clasp` |
+| 剪贴板历史 | 轮询 `NSPasteboard.changeCount`；遵守 [nspasteboard.org](http://nspasteboard.org) 的隐藏、临时、自动生成标记；一个 JSON 索引加 PNG 文件，放在 `~/Library/Application Support/Clasp`。搜索是在缓存的小写字节上找子串 |
 | 全局快捷键 | Carbon `RegisterEventHotKey`，不需要辅助功能权限 |
 | 冻结屏幕 | ScreenCaptureKit 的 `SCScreenshotManager`，每块显示器一个无边框遮罩窗口 |
 | 智能框选 | 先用 `CGWindowListCopyWindowInfo` 取窗口，再向该应用查询鼠标下的辅助功能元素 |
 | 文字识别 | Vision 的 `VNRecognizeTextRequest`，精确级别，简体、繁体中文和英文。启动时在后台预热一次，因为新装的应用第一次用它时，系统要花 15 秒左右准备模型 |
 | 录屏 | `SCStream` 裁到选区，由 `SCRecordingOutput` 写文件 |
 | 贴图和面板 | 不激活应用的 `NSPanel`，原来的应用不会丢焦点 |
+| 不卡界面 | 图片的编码、转码、哈希和写盘都在后台线程。复制截图时只向剪贴板登记格式，PNG 在后台编码，TIFF 等有程序来要才生成；历史索引的改动合并后再写盘 |
 
 ## 构建与运行
 

@@ -16,8 +16,7 @@ const ZH = {
   'doc.h': '发版清单', 'doc.1': '周五上线剪贴板面板。', 'doc.2': '按 ⌘1 截图，再按 ⌘T 贴到桌面。', 'doc.3': '2026 年预算：¥128,400，已批准。',
   'todo.1': '窗口智能框选', 'todo.2': '文字识别，完全离线', 'todo.3': '录一段演示视频',
   cap: 'dunes.png — 2880 × 1800 — Display P3',
-  'hist.search': '搜索剪贴板历史', 'hist.all': '全部', 'hist.text': '文本', 'hist.image': '图片',
-  'hist.hint': '↩ 粘贴 · ⌘T 贴到桌面 · ⌘P 置顶 · ⌘⌫ 删除',
+  'hist.search': '搜索',
   'rec.stop': '停止',
   's.history': '剪贴板历史', 's.history.d': '⇧⌘V · 文本和图片',
   's.shot': '截图', 's.shot.d': '⌘1 · 之后 ⌘T 贴图 · ⌘E 识字',
@@ -49,19 +48,19 @@ const TITLE = {
 // 脚本里生成的文案
 const UI = {
   en: {
-    count: n => `${n} item${n === 1 ? '' : 's'}`, empty: 'No matches', now: 'now', min: n => `${n} min`,
-    pasted: 'Pasted into Notes', shotCopied: 'Screenshot copied', saved: 'Saved to ~/Downloads',
-    textCopied: n => `Copied ${n} line${n === 1 ? '' : 's'} of text`, noText: 'No text found', recSaved: 'Recording saved to ~/Downloads',
-    copy: 'Copy', copyText: 'Copy text', start: 'Start recording',
-    tip: { ocr: 'Recognize text  ⌘E', pin: 'Pin to desktop  ⌘T', save: 'Save  ⌘S', cancel: 'Cancel  Esc' },
+    empty: 'No results', now: 'now', min: n => `${n} min`,
+    pasted: 'Pasted', shotCopied: 'Copied', saved: 'Saved',
+    textCopied: () => 'Copied', noText: 'No text', recSaved: 'Saved',
+    copy: 'Copy', copyText: 'Copy text', start: 'Record',
+    tip: { ocr: 'Recognize text  ⌘E', pin: 'Pin to desktop  ⌘T', save: 'Save  ⌘S', cancel: 'Cancel  Esc', copy: 'Copy  ⌘C', record: 'Start recording  ↩' },
     clock: d => `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`,
   },
   zh: {
-    count: n => `${n} 条`, empty: '没有匹配的记录', now: '刚刚', min: n => `${n} 分钟前`,
-    pasted: '已粘贴到备忘录', shotCopied: '已复制截图', saved: '已保存到 ~/Downloads',
-    textCopied: n => `已复制 ${n} 行文字`, noText: '没有识别到文字', recSaved: '录屏已保存到 ~/Downloads',
-    copy: '复制', copyText: '复制文字', start: '开始录制',
-    tip: { ocr: '文字识别  ⌘E', pin: '贴到桌面  ⌘T', save: '保存  ⌘S', cancel: '取消  Esc' },
+    empty: '没有结果', now: '刚刚', min: n => `${n} 分钟`,
+    pasted: '已粘贴', shotCopied: '已复制', saved: '已保存',
+    textCopied: () => '已复制', noText: '没有文字', recSaved: '已保存',
+    copy: '复制', copyText: '复制文字', start: '录制',
+    tip: { ocr: '识别文字  ⌘E', pin: '贴到桌面  ⌘T', save: '保存  ⌘S', cancel: '取消  Esc', copy: '复制  ⌘C', record: '开始录制  ↩' },
     clock: d => `周${'日一二三四五六'[d.getDay()]} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`,
   },
 };
@@ -84,6 +83,13 @@ function applyLang() {
     const key = el.dataset.i18nPh;
     if (!(key in EN)) EN[key] = el.placeholder;
     el.placeholder = lang === 'zh' ? (ZH[key] ?? EN[key]) : EN[key];
+  }
+  for (const el of $$('[data-i18n-label]')) {
+    const key = el.dataset.i18nLabel;
+    if (!(key in EN)) EN[key] = el.getAttribute('aria-label');
+    const label = lang === 'zh' ? (ZH[key] ?? EN[key]) : EN[key];
+    el.setAttribute('aria-label', label);
+    el.title = label;
   }
   $('#lang').textContent = lang === 'zh' ? 'EN' : '中文';
   document.title = TITLE[lang];
@@ -145,20 +151,19 @@ let items = [
   { kind: 'image', art: 'chart', w: 1200, h: 800, c: '#A78BFA', age: 26 },
   { kind: 'text', mono: true, text: '#2F7BF6', c: '#FF453A', age: 41 },
 ];
-let kind = 'all', query = '';
+let query = '';
 const textOf = it => (typeof it.text === 'string' ? it.text : it.text[lang]);
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function renderHistory() {
   const q = query.trim().toLowerCase();
-  const visible = items.filter(it => (kind === 'all' || it.kind === kind) && (!q || (it.kind === 'text' && textOf(it).toLowerCase().includes(q))));
-  $('#count').textContent = ui().count(visible.length);
+  const visible = items.filter(it => !q || (it.kind === 'text' && textOf(it).toLowerCase().includes(q)));
   $('#rows').innerHTML = visible.length ? visible.map((it, i) => {
     const age = it.age === 0 ? ui().now : ui().min(it.age);
     const body = it.kind === 'text'
       ? `<div class="txt${it.mono ? ' mono' : ''}">${esc(textOf(it))}</div>`
-      : `<div class="img"><div class="thumb" style="background-image:${THUMB[it.art]}"></div><small>${it.w} × ${it.h}</small></div>`;
-    return `<div class="row${i === 0 ? ' on' : ''}" data-i="${items.indexOf(it)}">${body}<div class="meta"><i style="--c:${it.c}"></i>${age}</div></div>`;
+      : `<div class="img"><div class="thumb" style="background-image:${THUMB[it.art]}"></div></div>`;
+    return `<div class="row${i === 0 ? ' on' : ''}" data-i="${items.indexOf(it)}"><i style="--c:${it.c}"></i>${body}<div class="meta">${age}</div></div>`;
   }).join('') : `<div class="empty">${ui().empty}</div>`;
 }
 $('#rows').addEventListener('click', e => {
@@ -171,17 +176,10 @@ $('#rows').addEventListener('click', e => {
   $('#rows').scrollTop = 0;
   toast(ui().pasted);
 });
-$('#seg').addEventListener('click', e => {
-  const button = e.target.closest('button');
-  if (!button) return;
-  kind = button.dataset.kind;
-  $$('#seg button').forEach(b => b.classList.toggle('on', b === button));
-  renderHistory();
-});
 $('#query').addEventListener('input', e => { query = e.target.value; renderHistory(); });
 
 // ---------------------------------------------------------------- 框选：截图 / 录屏
-const shot = $('#shot'), dim = $('#dim'), selEl = $('#sel'), badge = $('#badge');
+const shot = $('#shot'), dim = $('#dim'), selEl = $('#sel');
 const tools = $('#tools'), ocrLayer = $('#ocrLayer'), recBar = $('#recBar');
 let mode = 'shot';        // shot | record
 let sel = null;           // 已确定的选区
@@ -216,20 +214,18 @@ function drawShot() {
   Object.assign(selEl.style, { left: `${active.x}px`, top: `${active.y}px`, width: `${active.w}px`, height: `${active.h}px` });
   selEl.classList.toggle('hovering', !sel);
   selEl.classList.toggle('recording', recording);
-  selEl.classList.toggle('low', active.y < 60);
-  badge.textContent = `${Math.round(active.w * 2)} × ${Math.round(active.h * 2)}`;
 
   tools.hidden = !sel || !!drag || recording;
   if (!tools.hidden) {
     const t = ui().tip;
     tools.innerHTML = mode === 'record'
       ? `<button type="button" data-act="cancel" title="${t.cancel}">${svg('cancel')}</button>
-         <button type="button" class="go red" data-act="record">${svg('rec')}${ui().start}</button>`
+         <button type="button" class="go red" data-act="record" title="${t.record}">${ui().start}</button>`
       : `<button type="button" data-act="ocr" title="${t.ocr}" class="${ocrOn ? 'on' : ''}">${svg('ocr')}</button>
          <button type="button" data-act="pin" title="${t.pin}">${svg('pin')}</button>
          <button type="button" data-act="save" title="${t.save}">${svg('save')}</button>
-         <hr><button type="button" data-act="cancel" title="${t.cancel}">${svg('cancel')}</button>
-         <button type="button" class="go" data-act="copy">${svg('copy')}${ocrOn ? ui().copyText : ui().copy}</button>`;
+         <button type="button" data-act="cancel" title="${t.cancel}">${svg('cancel')}</button>
+         <button type="button" class="go" data-act="copy" title="${t.copy}">${ocrOn ? ui().copyText : ui().copy}</button>`;
     place(tools, sel, 'right');
   }
   if (recording) place(recBar, sel, 'center');
@@ -304,7 +300,7 @@ tools.addEventListener('click', e => {
     const started = Date.now();
     const tick = () => {
       const s = Math.floor((Date.now() - started) / 1000);
-      $('#recTime').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      $('#recTime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     };
     tick();
     recTimer = setInterval(tick, 250);
