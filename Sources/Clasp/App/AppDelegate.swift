@@ -64,8 +64,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case "history": historyPanel.show(anchor: nil)
             case "pin": run(.pinClipboard)
             case "settings": SettingsWindowController.shared.show()
+            case "permissions": requestPermissions()
             default: break
             }
+        }
+    }
+
+    /// 向系统申请还没拿到的权限。申请之后 Clasp 才会出现在「系统设置」对应的列表里，打开开关即可。
+    private func requestPermissions() {
+        if !CGPreflightScreenCaptureAccess() { CGRequestScreenCaptureAccess() }
+        if !AXIsProcessTrusted() {
+            let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+            AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
         }
     }
 
