@@ -3,47 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Clasp — clipboard history, screenshots, pins and recording in one menu bar app</title>
+<title>Clasp: clipboard history, screenshots, pins and recording for macOS</title>
 <meta name="description" content="A native macOS menu bar app: clipboard history for text and images, region screenshots with smart selection, pin to desktop, on-device OCR and region recording.">
 <meta property="og:title" content="Clasp">
-<meta property="og:description" content="Clip, snip, pin. Clipboard history, screenshots, pins, OCR and screen recording in one macOS menu bar app.">
+<meta property="og:description" content="Clipboard history, screenshots, pins, text recognition and screen recording behind one paperclip in the macOS menu bar.">
 <meta property="og:image" content="https://winbeau.github.io/clasp/assets/og.jpg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f4f6fa">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="assets/logo.png">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 
 <header class="bar">
-  <a class="brand" href="#top"><img src="assets/logo.png" width="26" height="26" alt=""><span>Clasp</span></a>
+  <a class="brand" href="#top"><img src="assets/logo.png" width="24" height="24" alt=""><span>Clasp</span></a>
   <nav>
     <button class="lang" id="lang" type="button" aria-label="Switch language">中文</button>
     <a class="link" href="https://github.com/winbeau/clasp">GitHub</a>
-    <a class="pill" href="https://github.com/winbeau/clasp/releases/latest" data-i18n="download">Download</a>
+    <a class="get" href="https://github.com/winbeau/clasp/releases/latest" data-i18n="download">Download</a>
   </nav>
 </header>
 
 <main id="top">
 
-<!-- 首屏：标题 + 可操作的演示 -->
+<!-- 首屏：一句话说清是什么，下面是一块可以直接操作的屏幕 -->
 <section class="hero">
-  <h1 data-i18n="title">Clip. Snip. Pin.</h1>
-  <div class="spectrum" aria-hidden="true"><i style="--c:#2F7BF6;--w:34"></i><i style="--c:#30B0C7;--w:22"></i><i style="--c:#FF9F0A;--w:16"></i><i style="--c:#A78BFA;--w:14"></i><i style="--c:#FF453A;--w:14"></i></div>
-  <p class="lede" data-i18n="lede">Clipboard history, screenshots, pins and screen recording, in one paperclip in your menu bar.</p>
-  <ul class="chips" aria-label="Features">
-    <li style="--c:#2F7BF6" data-i18n="chip.clip">Clipboard history</li><li style="--c:#30B0C7" data-i18n="chip.shot">Smart screenshots</li><li style="--c:#FF9F0A" data-i18n="chip.pin">Pin to desktop</li><li style="--c:#A78BFA" data-i18n="chip.ocr">On-device OCR</li><li style="--c:#FF453A" data-i18n="chip.rec">Region recording</li>
-  </ul>
-  <div class="cta">
-    <a class="btn" href="https://github.com/winbeau/clasp/releases/latest">
-      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 1v9m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span data-i18n="downloadMac">Download for macOS</span><b id="version">v0.1.0</b>
-    </a>
+  <div class="intro">
+    <h1 data-i18n="title">Clipboard history, screenshots, pins and screen recording, behind one paperclip in your menu bar.</h1>
+    <div class="cta">
+      <a class="btn" href="https://github.com/winbeau/clasp/releases/latest">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 1v9m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-i18n="downloadMac">Download for macOS</span>
+      </a>
+      <p class="req" data-i18n="req">Version 0.1.0. Needs macOS 26 or later.</p>
+    </div>
+  </div>
+
+  <!-- 场景切换放在屏幕上方 -->
+  <div class="stagebar">
+    <div class="scenes" role="tablist" aria-label="Demo scene">
+      <button type="button" role="tab" data-scene="history"><span data-i18n="s.history">Clipboard history</span><kbd>⇧⌘V</kbd></button>
+      <button type="button" role="tab" data-scene="shot"><span data-i18n="s.shot">Screenshot</span><kbd>⌘1</kbd></button>
+      <button type="button" role="tab" data-scene="record"><span data-i18n="s.record">Record</span><kbd>⌘2</kbd></button>
+    </div>
+    <p class="hint" data-i18n="note">This screen is a working mock-up. Select a window, pin it, pick out its text.</p>
   </div>
 
   <div class="mac" id="mac">
-    <div class="mac-bezel">
       <div class="screen-wrap" id="screenWrap">
         <div class="screen" id="screen">
 
@@ -56,7 +64,7 @@
                   <h3 class="ocr" data-i18n="doc.h">Release checklist</h3>
                   <p class="ocr" data-i18n="doc.1">Ship the clipboard panel on Friday.</p>
                   <p class="ocr" data-i18n="doc.2">Screenshot with ⌘1, then ⌘T to pin it.</p>
-                  <p class="ocr" data-i18n="doc.3">Budget 2026: ¥128,400 — approved.</p>
+                  <p class="ocr" data-i18n="doc.3">Budget for 2026: ¥128,400, approved.</p>
                 </div>
                 <ul class="todo" data-snap>
                   <li class="done"><span class="ocr" data-i18n="todo.1">Smart selection for windows</span></li>
@@ -67,7 +75,7 @@
             </div>
 
             <div class="win w-photo" data-snap>
-              <div class="win-bar" data-snap><i></i><i></i><i></i><span data-i18n="w.preview">Preview — dunes.png</span></div>
+              <div class="win-bar" data-snap><i></i><i></i><i></i><span data-i18n="w.preview">dunes.png</span></div>
               <div class="photo" data-snap>
                 <svg viewBox="0 0 440 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                   <defs>
@@ -81,7 +89,7 @@
                   <path d="M0 215 Q150 150 300 205 T440 190 V250 H0Z" fill="url(#d2)"/>
                 </svg>
               </div>
-              <div class="cap" data-snap><span class="ocr" data-i18n="cap">dunes.png — 2880 × 1800 — Display P3</span></div>
+              <div class="cap" data-snap><span class="ocr" data-i18n="cap">Dunes at dusk, Namib Desert</span></div>
             </div>
 
             <div class="dock" data-snap><i style="--c:#2F7BF6"></i><i style="--c:#34C759"></i><i style="--c:#FF9F0A"></i><i style="--c:#A78BFA"></i><i style="--c:#FF453A"></i><i style="--c:#8E8E93"></i></div>
@@ -121,90 +129,52 @@
           <div class="toast glass" id="toast" hidden></div>
         </div>
       </div>
-    </div>
   </div>
 
-  <!-- 三个场景：既是说明，也是切换按钮 -->
-  <div class="states" role="tablist" aria-label="Demo scene">
-    <button type="button" data-scene="history"><b data-i18n="s.history">Clipboard history</b><span data-i18n="s.history.d">⇧⌘V · text and images</span></button>
-    <button type="button" data-scene="shot"><b data-i18n="s.shot">Screenshot</b><span data-i18n="s.shot.d">⌘1 · then ⌘T pin · ⌘E text</span></button>
-    <button type="button" data-scene="record"><b data-i18n="s.record">Record</b><span data-i18n="s.record.d">⌘2 · region to MP4</span></button>
-  </div>
-  <p class="note" data-i18n="note">Try it: move over the windows, click or drag to select, then pin it or recognize the text. Everything on this page is a mock-up.</p>
 </section>
 
-<!-- 快捷键 -->
+<!-- 快捷键：按能用的场合分两组 -->
 <section class="block" id="keys">
-  <header><p class="label" data-i18n="keys.label">Shortcuts</p><h2 data-i18n="keys.title">One hand, five tools</h2></header>
-  <div class="matrix-wrap">
-    <table class="keys">
-      <tbody>
-        <tr style="--c:#30B0C7"><th><kbd>⌘</kbd><kbd>1</kbd></th><td><b data-i18n="k.shot">Region screenshot</b><span data-i18n="k.shot.d">Freezes every display, snaps to windows and UI elements. Scroll to change level.</span></td><td class="scope" data-i18n="k.global">global</td></tr>
-        <tr style="--c:#FF9F0A"><th><kbd>⌘</kbd><kbd>T</kbd></th><td><b data-i18n="k.pin">Pin to desktop</b><span data-i18n="k.pin.d">Floats the selection where it was. Drag, scroll to zoom, double-click to close.</span></td><td class="scope" data-i18n="k.after">after selecting</td></tr>
-        <tr style="--c:#A78BFA"><th><kbd>⌘</kbd><kbd>E</kbd></th><td><b data-i18n="k.ocr">Recognize text</b><span data-i18n="k.ocr.d">Apple Vision, offline. Drag across the words to copy just those.</span></td><td class="scope" data-i18n="k.after">after selecting</td></tr>
-        <tr style="--c:#FF453A"><th><kbd>⌘</kbd><kbd>2</kbd></th><td><b data-i18n="k.rec">Region recording</b><span data-i18n="k.rec.d">H.264 MP4 at 30 or 60 fps, optional system audio. Press again to stop.</span></td><td class="scope" data-i18n="k.global">global</td></tr>
-        <tr style="--c:#2F7BF6"><th><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd></th><td><b data-i18n="k.hist">Clipboard history</b><span data-i18n="k.hist.d">Text and images, searchable. Copied files are left out; password managers are skipped.</span></td><td class="scope" data-i18n="k.global">global</td></tr>
-        <tr style="--c:#8E8E93"><th><kbd>⌘</kbd><kbd>,</kbd></th><td><b data-i18n="k.set">Settings</b><span data-i18n="k.set.d">Rebind every global shortcut, pick the save folder, frame rate and history size.</span></td><td class="scope" data-i18n="k.inapp">in Clasp</td></tr>
-      </tbody>
-    </table>
+  <h2 data-i18n="keys.title">Shortcuts</h2>
+  <div class="keys">
+    <h3 data-i18n="g.any">Anywhere</h3>
+    <dl>
+      <div class="k"><dt><kbd>⌘</kbd><kbd>1</kbd></dt><dd class="name" data-i18n="k.shot">Screenshot</dd><dd class="desc" data-i18n="k.shot.d">Every screen freezes. Point at a window or a control and it is selected for you, or drag your own rectangle.</dd></div>
+      <div class="k"><dt><kbd>⌘</kbd><kbd>2</kbd></dt><dd class="name" data-i18n="k.rec">Record</dd><dd class="desc" data-i18n="k.rec.d">Select a region and it records to an MP4. Press ⌘2 again to stop.</dd></div>
+      <div class="k"><dt><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd></dt><dd class="name" data-i18n="k.hist">Clipboard history</dd><dd class="desc" data-i18n="k.hist.d">The text and images you copied. Type to search, press Return to paste into the app you were in. Copied files and password manager entries are not recorded.</dd></div>
+    </dl>
+    <h3 data-i18n="g.after">After you select</h3>
+    <dl>
+      <div class="k"><dt><kbd>⌘</kbd><kbd>C</kbd></dt><dd class="name" data-i18n="k.copy">Copy</dd><dd class="desc" data-i18n="k.copy.d">Copies the selection as an image.</dd></div>
+      <div class="k"><dt><kbd>⌘</kbd><kbd>T</kbd></dt><dd class="name" data-i18n="k.pin">Pin to desktop</dd><dd class="desc" data-i18n="k.pin.d">The selection stays where it was, above every window. Its text can be selected and copied like any other text.</dd></div>
+      <div class="k"><dt><kbd>⌘</kbd><kbd>E</kbd></dt><dd class="name" data-i18n="k.ocr">Recognize text</dd><dd class="desc" data-i18n="k.ocr.d">Marks each line of text in the selection. It runs on your Mac and reads Chinese and English.</dd></div>
+      <div class="k"><dt><kbd>⌘</kbd><kbd>S</kbd></dt><dd class="name" data-i18n="k.save">Save</dd><dd class="desc" data-i18n="k.save.d">Saves to Downloads, or to the folder you pick in Settings.</dd></div>
+    </dl>
+    <p class="after" data-i18n="keys.note">⌘1, ⌘2 and ⇧⌘V can be changed in Settings. Press ⌘, to open it.</p>
   </div>
-</section>
-
-<!-- 实现：一张流程图 -->
-<section class="block" id="flow">
-  <header><p class="label" data-i18n="flow.label">Under the hood</p><h2 data-i18n="flow.title">System frameworks only</h2></header>
-  <div class="flow">
-    <div class="node">
-      <span class="step" data-i18n="flow.1">Capture</span>
-      <code>NSPasteboard<br>ScreenCaptureKit</code>
-    </div>
-    <i class="wire"></i>
-    <div class="node">
-      <span class="step" data-i18n="flow.2">Select</span>
-      <code>CGWindowList<br>Accessibility</code>
-    </div>
-    <i class="wire"></i>
-    <div class="node">
-      <span class="step" data-i18n="flow.3">Read</span>
-      <code>Vision<br>SCRecordingOutput</code>
-    </div>
-    <i class="wire"></i>
-    <div class="node dark">
-      <span class="step" data-i18n="flow.4">Keep</span>
-      <p data-i18n="flow.4.d">Clipboard · pin · file</p>
-    </div>
-  </div>
-  <p class="local"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2M3.5 7h9v6.5h-9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span data-i18n="flow.local">Swift, AppKit and SwiftUI with Liquid Glass. No third-party dependencies, no account, no network.</span></p>
 </section>
 
 <!-- 安装 -->
-<section class="block install" id="install">
-  <header><p class="label" data-i18n="ins.label">Install</p><h2 data-i18n="ins.title">Get it</h2></header>
-  <div class="install-grid">
-    <div class="get">
-      <img src="assets/logo.png" width="72" height="72" alt="Clasp logo">
-      <a class="btn" href="https://github.com/winbeau/clasp/releases/latest">
-        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 1v9m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span data-i18n="downloadMac">Download for macOS</span>
-      </a>
-      <ul class="meta"><li>macOS 26+</li><li>Apple silicon · Intel</li><li>MIT</li></ul>
-    </div>
+<section class="block" id="install">
+  <h2 data-i18n="ins.title">Install</h2>
+  <div class="install">
     <ol class="steps">
-      <li data-i18n="ins.1">Open the <code>.dmg</code> and drag Clasp to <code>Applications</code></li>
-      <li><span data-i18n="ins.2">The app is ad-hoc signed, so clear the quarantine flag once:</span>
+      <li><span data-i18n="ins.1">Download the <a href="https://github.com/winbeau/clasp/releases/latest">.dmg</a>, open it and drag Clasp to Applications.</span></li>
+      <li><span data-i18n="ins.2">Clasp is not notarized by Apple, so macOS blocks the first launch. Run this once in Terminal:</span>
         <div class="cmd"><code id="cmd">xattr -dr com.apple.quarantine "/Applications/Clasp.app"</code><button type="button" id="copy" data-i18n="copy">Copy</button></div>
+        <span class="alt" data-i18n="ins.2b">Or try to open it, then choose Open Anyway in System Settings › Privacy &amp; Security.</span>
       </li>
-      <li data-i18n="ins.3">Allow <b>Screen Recording</b> (screenshots, recording) and <b>Accessibility</b> (auto-paste, UI element detection) in System Settings</li>
+      <li><span data-i18n="ins.3">The first screenshot asks for <b>Screen &amp; System Audio Recording</b>. Pasting from history and selecting single controls also need <b>Accessibility</b>.</span></li>
     </ol>
+    <p class="after" data-i18n="ins.aside">Another tool already on ⌘1 or ⌘2? Quit it, or change the keys in Settings.</p>
+    <p class="after" data-i18n="ins.local">Clasp uses no network and no account, and your history stays on this Mac. It is free and open source under the MIT license.</p>
   </div>
-  <p class="aside" data-i18n="ins.aside">Already running a clipboard or screenshot tool on ⌘1 / ⌘2? Quit it first, or rebind in Settings.</p>
 </section>
 
 </main>
 
 <footer class="foot">
-  <div class="spectrum" aria-hidden="true"><i style="--c:#2F7BF6;--w:34"></i><i style="--c:#30B0C7;--w:22"></i><i style="--c:#FF9F0A;--w:16"></i><i style="--c:#A78BFA;--w:14"></i><i style="--c:#FF453A;--w:14"></i></div>
-  <span>Clasp · MIT</span>
+  <span>Clasp</span>
   <span class="foot-links">
     <a href="https://github.com/winbeau/clasp">GitHub</a>
     <a href="https://github.com/winbeau/clasp/releases" data-i18n="foot.releases">Releases</a>
@@ -212,6 +182,6 @@
   </span>
 </footer>
 
-<script src="app.js?v=1" defer></script>
+<script src="app.js?v=2" defer></script>
 </body>
 </html>

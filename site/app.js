@@ -8,42 +8,40 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 // ---------------------------------------------------------------- 文案
 const ZH = {
   download: '下载', downloadMac: '下载 macOS 版',
-  title: '复制、截取、贴住。',
-  lede: '剪贴板历史、截图、贴图和录屏，收进菜单栏里的一枚回形针。',
-  'chip.clip': '剪贴板历史', 'chip.shot': '智能框选截图', 'chip.pin': '贴到桌面', 'chip.ocr': '本机文字识别', 'chip.rec': '框选录屏',
+  title: '<span>剪贴板历史、</span><span>截图、</span><span>贴图和录屏，</span><span>都在菜单栏的</span><span>一枚回形针里。</span>',
+  req: '0.1.0 版，需要 macOS 26 或更高版本。',
   'mb.app': '备忘录', 'mb.file': '文件', 'mb.edit': '编辑', 'mb.view': '显示', 'mb.window': '窗口',
-  'w.notes': '备忘录', 'w.preview': '预览 — dunes.png',
+  'w.notes': '备忘录', 'w.preview': 'dunes.png',
   'doc.h': '发版清单', 'doc.1': '周五上线剪贴板面板。', 'doc.2': '按 ⌘1 截图，再按 ⌘T 贴到桌面。', 'doc.3': '2026 年预算：¥128,400，已批准。',
   'todo.1': '窗口智能框选', 'todo.2': '文字识别，完全离线', 'todo.3': '录一段演示视频',
-  cap: 'dunes.png — 2880 × 1800 — Display P3',
+  cap: '傍晚的沙丘，纳米布沙漠',
   'hist.search': '搜索',
   'rec.stop': '停止',
-  's.history': '剪贴板历史', 's.history.d': '⇧⌘V · 文本和图片',
-  's.shot': '截图', 's.shot.d': '⌘1 · 之后 ⌘T 贴图 · ⌘E 识字',
-  's.record': '录屏', 's.record.d': '⌘2 · 框选区域录成 MP4',
-  note: '可以直接操作：鼠标移到窗口上，点击或拖动框选，然后贴到桌面或识别文字。这一页里的内容都是示意。',
-  'keys.label': '快捷键', 'keys.title': '一只手，五件工具',
-  'k.shot': '框选截图', 'k.shot.d': '先冻结所有屏幕，自动吸附窗口和界面元素；滚轮切换层级。',
-  'k.pin': '贴到桌面', 'k.pin.d': '选区原地浮在桌面上。可拖动、滚轮缩放，双击关闭。',
-  'k.ocr': '识别文字', 'k.ocr.d': '系统 Vision 框架，离线识别。拖过哪些字就只复制那些字。',
-  'k.rec': '框选录屏', 'k.rec.d': 'H.264 MP4，30 或 60 帧，可选录系统声音。再按一次停止。',
-  'k.hist': '剪贴板历史', 'k.hist.d': '文本和图片，可搜索。复制的文件不记录，密码管理器的内容会跳过。',
-  'k.set': '设置', 'k.set.d': '全局快捷键都能改，还有保存位置、帧率和历史条数。',
-  'k.global': '全局', 'k.after': '框选之后', 'k.inapp': 'Clasp 内',
-  'flow.label': '实现', 'flow.title': '只用系统框架',
-  'flow.1': '采集', 'flow.2': '框选', 'flow.3': '识别', 'flow.4': '留下', 'flow.4.d': '剪贴板 · 贴图 · 文件',
-  'flow.local': 'Swift、AppKit 和带液态玻璃的 SwiftUI。没有第三方依赖，不用账号，不联网。',
-  'ins.label': '安装', 'ins.title': '装上它',
-  'ins.1': '打开 <code>.dmg</code>，把 Clasp 拖进「应用程序」',
-  'ins.2': '应用只做了 ad-hoc 签名，先清一次隔离标记：',
-  'ins.3': '在系统设置里允许<b>屏幕录制</b>（截图、录屏）和<b>辅助功能</b>（自动粘贴、识别界面元素）',
-  copy: '复制', 'ins.aside': '已经有别的剪贴板或截图工具占着 ⌘1 / ⌘2？先退出它，或者在设置里改键。',
+  's.history': '剪贴板历史', 's.shot': '截图', 's.record': '录屏',
+  note: '这块屏幕是可以操作的示意：框选一个窗口，贴到桌面，再选上面的字。',
+  'keys.title': '快捷键',
+  'g.any': '任何地方', 'g.after': '框选之后',
+  'k.shot': '截图', 'k.shot.d': '所有屏幕先定格。鼠标指到窗口或控件上会自动选中，也可以自己拖一个框。',
+  'k.rec': '录屏', 'k.rec.d': '框一块区域录成 MP4，再按一次 ⌘2 停止。',
+  'k.hist': '剪贴板历史', 'k.hist.d': '复制过的文本和图片。直接打字搜索，回车粘贴到刚才的应用。复制的文件和密码管理器里的内容不记录。',
+  'k.copy': '复制', 'k.copy.d': '把选区复制成图片。',
+  'k.pin': '贴到桌面', 'k.pin.d': '选区留在原位，浮在所有窗口上面。上面的文字可以像普通文字一样选中、复制。',
+  'k.ocr': '识别文字', 'k.ocr.d': '标出选区里的每一行文字。在本机完成，支持中文和英文。',
+  'k.save': '保存', 'k.save.d': '存进「下载」，也可以在设置里换文件夹。',
+  'keys.note': '⌘1、⌘2、⇧⌘V 可以在设置里改，按 ⌘, 打开设置。',
+  'ins.title': '安装',
+  'ins.1': '下载 <a href="https://github.com/winbeau/clasp/releases/latest">.dmg</a>，打开后把 Clasp 拖进「应用程序」。',
+  'ins.2': 'Clasp 没有经过 Apple 公证，首次打开会被系统拦下。在终端里执行一次：',
+  'ins.2b': '或者先打开一次，再到「系统设置 › 隐私与安全性」里点「仍要打开」。',
+  'ins.3': '第一次截图时系统会申请<b>录屏与系统录音</b>权限。从历史粘贴、选中单个控件还需要<b>辅助功能</b>权限。',
+  copy: '复制', 'ins.aside': '已经有别的工具占着 ⌘1 或 ⌘2？先退出它，或者在设置里改键。',
+  'ins.local': 'Clasp 不联网，不用账号，历史只存在这台 Mac 上。免费，MIT 许可开源。',
   'foot.releases': '版本发布', 'foot.issues': '问题反馈',
 };
 const EN = {};
 const TITLE = {
-  en: 'Clasp — clipboard history, screenshots, pins and recording in one menu bar app',
-  zh: 'Clasp：剪贴板历史、截图、贴图和录屏，一枚回形针',
+  en: 'Clasp: clipboard history, screenshots, pins and recording for macOS',
+  zh: 'Clasp：剪贴板历史、截图、贴图和录屏',
 };
 // 脚本里生成的文案
 const UI = {
@@ -144,12 +142,12 @@ const THUMB = {
   shot: 'url(assets/wallpaper.jpg)',
 };
 let items = [
-  { kind: 'text', mono: true, text: 'git commit -m "feat: glass panel"', c: '#1d1d1f', age: 1 },
+  { kind: 'text', text: 'git commit -m "feat: glass panel"', c: '#1d1d1f', age: 1 },
   { kind: 'image', art: 'dunes', w: 2880, h: 1800, c: '#2F7BF6', age: 3 },
   { kind: 'text', text: { en: 'Review the capture overlay on Friday at 3 pm', zh: '周五下午三点评审截图遮罩的交互' }, c: '#FFCC00', age: 8 },
-  { kind: 'text', mono: true, text: 'https://github.com/winbeau/clasp', c: '#30B0C7', age: 14 },
+  { kind: 'text', text: 'https://github.com/winbeau/clasp', c: '#30B0C7', age: 14 },
   { kind: 'image', art: 'chart', w: 1200, h: 800, c: '#A78BFA', age: 26 },
-  { kind: 'text', mono: true, text: '#2F7BF6', c: '#FF453A', age: 41 },
+  { kind: 'text', text: '#2F7BF6', c: '#FF453A', age: 41 },
 ];
 let query = '';
 const textOf = it => (typeof it.text === 'string' ? it.text : it.text[lang]);
@@ -161,7 +159,7 @@ function renderHistory() {
   $('#rows').innerHTML = visible.length ? visible.map((it, i) => {
     const age = it.age === 0 ? ui().now : ui().min(it.age);
     const body = it.kind === 'text'
-      ? `<div class="txt${it.mono ? ' mono' : ''}">${esc(textOf(it))}</div>`
+      ? `<div class="txt">${esc(textOf(it))}</div>`
       : `<div class="img"><div class="thumb" style="background-image:${THUMB[it.art]}"></div></div>`;
     return `<div class="row${i === 0 ? ' on' : ''}" data-i="${items.indexOf(it)}"><i style="--c:${it.c}"></i>${body}<div class="meta">${age}</div></div>`;
   }).join('') : `<div class="empty">${ui().empty}</div>`;
@@ -335,10 +333,12 @@ function makePin(r) {
 
   let zoom = 1, grab = null, labelTimer;
   pin.addEventListener('pointerdown', e => {
+    pin.style.zIndex = ++pinTop;   // 点到的贴图提到最上面（改 z-index，不挪节点，否则指针捕获会丢）
+    if (e.target.closest('.ocr')) return;   // 落在文字上是选字，不是拖动
+    getSelection().removeAllRanges();
     pin.setPointerCapture(e.pointerId);
     const p = point(e);
     grab = { dx: p.x - pin.offsetLeft, dy: p.y - pin.offsetTop };
-    pin.style.zIndex = ++pinTop;   // 点到的贴图提到最上面（改 z-index，不挪节点，否则指针捕获会丢）
   });
   pin.addEventListener('pointermove', e => {
     if (!grab) return;
@@ -346,7 +346,7 @@ function makePin(r) {
     Object.assign(pin.style, { left: `${p.x - grab.dx}px`, top: `${p.y - grab.dy}px` });
   });
   pin.addEventListener('pointerup', () => { grab = null; });
-  pin.addEventListener('dblclick', () => pin.remove());
+  pin.addEventListener('dblclick', e => { if (!e.target.closest('.ocr')) pin.remove(); });
   pin.addEventListener('wheel', e => {
     e.preventDefault();
     const next = Math.min(Math.max(zoom * Math.exp(-e.deltaY * 0.002), 0.4), 2.5);
@@ -370,7 +370,7 @@ function setScene(next) {
   sel = hover = drag = null;
   clearOCR();
   mode = next === 'record' ? 'record' : 'shot';
-  $$('.states button').forEach(b => b.classList.toggle('on', b.dataset.scene === next));
+  $$('.scenes button').forEach(b => { b.classList.toggle('on', b.dataset.scene === next); b.setAttribute('aria-selected', b.dataset.scene === next); });
   $('#hist').hidden = next !== 'history';
   $('#clip').classList.toggle('on', next === 'history');
   shot.hidden = next !== 'shot' && next !== 'record';
@@ -380,17 +380,25 @@ function setScene(next) {
   if (next === 'record') sel = rectOf($('#desk .w-photo'));
   drawShot();
 }
-$$('.states button').forEach(b => b.addEventListener('click', () => setScene(b.dataset.scene)));
+$$('.scenes button').forEach(b => b.addEventListener('click', () => setScene(b.dataset.scene)));
 $('#clip').addEventListener('click', () => setScene(scene === 'history' ? 'idle' : 'history'));
+const KEY_ACT = { c: 'copy', e: 'ocr', s: 'save' };
 addEventListener('keydown', e => {
-  if (e.key === 'Escape' && (scene === 'shot' || scene === 'record' || scene === 'history')) setScene('idle');
+  if (e.key === 'Escape' && (scene === 'shot' || scene === 'record' || scene === 'history')) return setScene('idle');
+  // 框选之后：⌘C 复制、⌘E 识别文字、⌘S 保存，回车开始录制（⌘T、⌘1、⌘2 被浏览器占着，页面里按不到）
+  if (shot.hidden || !sel || recording || String(getSelection())) return;
+  const act = (e.metaKey || e.ctrlKey) ? KEY_ACT[e.key.toLowerCase()] : (e.key === 'Enter' ? (mode === 'record' ? 'record' : 'copy') : null);
+  const button = act && tools.querySelector('[data-act="' + act + '"]');
+  if (!button) return;
+  e.preventDefault();
+  button.click();
 });
 
 // ---------------------------------------------------------------- 其他
 $('#copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('#cmd').textContent); } catch { return; }
   const button = $('#copy'), old = button.textContent;
-  button.textContent = '✓';
+  button.textContent = ui().shotCopied;
   setTimeout(() => { button.textContent = old; }, 1200);
 });
 setInterval(() => { $('#clock').textContent = ui().clock(new Date()); }, 30000);
