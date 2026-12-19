@@ -9,6 +9,8 @@ enum DebugHarness {
         ProcessInfo.processInfo.environment["CLASP_SNAPSHOT_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true) }
     }
 
+    private static var debugHUD: RecordingHUD?
+
     static func handle(_ url: URL) -> Bool {
         guard let directory, let host = url.host, host.hasPrefix("debug-") else { return false }
         var query: [String: String] = [:]
@@ -30,6 +32,43 @@ enum DebugHarness {
             let actions: [String: CaptureAction] = ["copy": .copy, "pin": .pin, "save": .save, "ocr": .ocr,
                                                     "record": .record, "cancel": .cancel]
             if let action = actions[query["name"] ?? ""] { session.perform(action, in: view) }
+        case "debug-hud":
+            // 不真的录屏，只把录屏控制条摆出来看样子。
+            guard let screen = NSScreen.main else { break }
+            let hud = RecordingHUD(region: CGRect(x: 300, y: 300, width: 480, height: 270), screen: screen) {
+                debugHUD?.close()
+                debugHUD = nil
+            }
+            hud.show()
+            if query["started"] != "0" { hud.markStarted() }
+            debugHUD = hud
+        case "debug-drag":
+            // 在当前窗口里合成一次拖动：path=x0,y0,x1,y1（窗口坐标，原点在左下）。
+            let n = (query["path"] ?? "").split(separator: ",").compactMap { Double($0) }
+            guard n.count == 4, let window = NSApp.keyWindow else { break }
+            func mouse(_ type: NSEvent.EventType, _ x: Double, _ y: Double) {
+                if let event = NSEvent.mouseEvent(with: type, location: CGPoint(x: x, y: y), modifierFlags: [],
+                                                  timestamp: ProcessInfo.processInfo.systemUptime,
+                                                  windowNumber: window.windowNumber, context: nil,
+                                                  eventNumber: 0, clickCount: 1, pressure: 1) {
+                    window.sendEvent(event)
+                }
+            }
+            mouse(.leftMouseDown, n[0], n[1])
+            mouse(.leftMouseDragged, (n[0] + n[2]) / 2, (n[1] + n[3]) / 2)
+            mouse(.leftMouseDragged, n[2], n[3])
+            mouse(.leftMouseUp, n[2], n[3])
+        case "debug-key":
+            // 合成一次按键，走 NSApp.sendEvent 的完整分发（包括主菜单的快捷键匹配），检查按键最终落到哪里。
+            guard let code = query["code"].flatMap({ UInt16($0) }), let window = NSApp.keyWindow else { break }
+            if let event = NSEvent.keyEvent(with: .keyDown, location: .zero,
+                                            modifierFlags: query["cmd"] == "1" ? .command : [],
+                                            timestamp: ProcessInfo.processInfo.systemUptime,
+                                            windowNumber: window.windowNumber, context: nil,
+                                            characters: query["chars"] ?? "", charactersIgnoringModifiers: query["chars"] ?? "",
+                                            isARepeat: false, keyCode: code) {
+                NSApp.sendEvent(event)
+            }
         default:
             return false
         }
@@ -45,6 +84,10 @@ enum DebugHarness {
         hotkeys=\(Prefs.shared.hotkeys.map { "\($0.key.rawValue):\($0.value.displayString)" }.sorted())
         hotkeyConflicts=\(Prefs.shared.hotkeyConflicts.map(\.rawValue).sorted())
         pins=\(PinManager.shared.count)
+        active=\(NSApp.isActive) keyWindow=\(NSApp.keyWindow.map { String(describing: type(of: $0)) } ?? "nil") session=\(CaptureSession.current != nil)
+        statusItem=\((NSApp.delegate as? AppDelegate)?.statusItemFrame.map { "\($0)" } ?? "nil") screen=\(NSScreen.main?.frame.size ?? .zero)
+        saveDirectory=\(Prefs.shared.saveDirectory)
+        pasteboardTypes=\(NSPasteboard.general.types?.map(\.rawValue).prefix(4) ?? [])
         """
         try? status.write(to: directory.appendingPathComponent("\(tag)-status.txt"), atomically: true, encoding: .utf8)
         var index = 0

@@ -5,6 +5,8 @@ import Vision
 struct OCRLine {
     let text: String
     let box: CGRect
+    /// 每个字符的范围，和 box 同一坐标系，按字符顺序排列；某个字符取不到时是 .null。
+    var charBoxes: [CGRect] = []
 }
 
 enum TextRecognizer {
@@ -21,7 +23,15 @@ enum TextRecognizer {
                     try handler.perform([request])
                     let lines = (request.results ?? []).compactMap { observation -> OCRLine? in
                         guard let best = observation.topCandidates(1).first else { return nil }
-                        return OCRLine(text: best.string, box: observation.boundingBox)
+                        let text = best.string
+                        var boxes: [CGRect] = []
+                        var index = text.startIndex
+                        while index < text.endIndex {
+                            let next = text.index(after: index)
+                            boxes.append((try? best.boundingBox(for: index..<next))?.boundingBox ?? .null)
+                            index = next
+                        }
+                        return OCRLine(text: text, box: observation.boundingBox, charBoxes: boxes)
                     }
                     continuation.resume(returning: sortedForReading(lines))
                 } catch {

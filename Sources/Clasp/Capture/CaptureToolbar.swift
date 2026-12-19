@@ -23,12 +23,16 @@ struct CaptureToolbar: View {
                 Divider().frame(height: 18).padding(.horizontal, 2)
                 tool("xmark", help: "取消  Esc", action: .cancel)
                 Button { onAction(.copy) } label: {
-                    Label(ocrActive ? "复制文字" : "复制", systemImage: ocrActive ? "text.badge.checkmark" : "doc.on.doc")
-                        .font(.system(size: 12, weight: .medium))
+                    HStack(spacing: 5) {
+                        Image(systemName: ocrActive ? "text.badge.checkmark" : "doc.on.doc")
+                        Text(ocrActive ? "复制文字" : "复制")
+                        Text("⌘C").opacity(0.7)
+                    }
+                    .font(.system(size: 12, weight: .medium))
                 }
                 .buttonStyle(.glassProminent)
                 .buttonBorderShape(.capsule)
-                .help("复制并结束  ↩")
+                .help("复制并结束  ⌘C 或 ↩")
 
             case .record:
                 tool("xmark", help: "取消  Esc", action: .cancel)

@@ -66,7 +66,7 @@ final class RecordingHUDModel: ObservableObject {
 private final class RecordingBorderView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 2), xRadius: 3, yRadius: 3)
-        path.lineWidth = 2
+        path.lineWidth = 3
         NSColor.systemRed.setStroke()
         path.stroke()
     }
@@ -96,14 +96,29 @@ private struct RecordingBar: View {
             .font(.system(size: 13, weight: .medium).monospacedDigit())
             .frame(minWidth: 52, alignment: .leading)
 
-            Button(action: onStop) {
-                Label("停止", systemImage: "stop.fill")
-                    .font(.system(size: 12, weight: .medium))
+            // 这个面板不会成为当前窗口，系统的按钮样式在非当前窗口里会被画成灰色，
+            // 所以停止按钮自己画：红色胶囊加白色方块，任何时候都是这个样子。
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                    .fill(.white)
+                    .frame(width: 9, height: 9)
+                Text("停止")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white)
             }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.capsule)
-            .tint(.red)
-            .disabled(model.startDate == nil)
+            .padding(.horizontal, 13)
+            .frame(height: 28)
+            .background(
+                Capsule().fill(LinearGradient(colors: [Color(red: 1, green: 0.33, blue: 0.29), Color(red: 0.92, green: 0.2, blue: 0.18)],
+                                              startPoint: .top, endPoint: .bottom))
+            )
+            .overlay(Capsule().strokeBorder(.white.opacity(0.28), lineWidth: 0.5))
+            .shadow(color: Color(red: 0.92, green: 0.2, blue: 0.18).opacity(0.45), radius: 5, y: 2)
+            .opacity(model.startDate == nil ? 0.5 : 1)
+            .contentShape(Capsule())
+            .onTapGesture { if model.startDate != nil { onStop() } }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("停止录制")
             .help("停止录制（也可以再按一次录屏快捷键）")
         }
         .padding(.leading, 14)

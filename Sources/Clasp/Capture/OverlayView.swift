@@ -87,7 +87,7 @@ final class OverlayView: NSView {
 
         handleLayer.fillColor = NSColor.white.cgColor
         handleLayer.strokeColor = NSColor.controlAccentColor.cgColor
-        handleLayer.lineWidth = 1.5
+        handleLayer.lineWidth = 2
         handleLayer.frame = bounds
         root.addSublayer(handleLayer)
 
@@ -319,26 +319,36 @@ final class OverlayView: NSView {
         handlePoints(for: r).first { hypot($0.0.x - p.x, $0.0.y - p.y) <= 9 }?.1
     }
 
+    /// 框选时用普通箭头，不用十字；只有落在文字、手柄、选区内部时才换成对应的光标。
     private func updateCursor(at p: CGPoint) {
         guard phase == .selected, let sel = selection else {
-            NSCursor.crosshair.set()
+            NSCursor.arrow.set()
             return
         }
         if let ocrView, ocrView.hitTest(p) != nil {
             NSCursor.iBeam.set()
         } else if let edges = handleHit(at: p, in: sel) {
-            if edges == [.left] || edges == [.right] {
-                NSCursor.resizeLeftRight.set()
-            } else if edges == [.top] || edges == [.bottom] {
-                NSCursor.resizeUpDown.set()
-            } else {
-                NSCursor.crosshair.set()
-            }
+            resizeCursor(for: edges).set()
         } else if sel.contains(p) {
             NSCursor.openHand.set()
         } else {
-            NSCursor.crosshair.set()
+            NSCursor.arrow.set()
         }
+    }
+
+    private func resizeCursor(for edges: Edges) -> NSCursor {
+        let position: NSCursor.FrameResizePosition
+        switch edges {
+        case [.left]: position = .left
+        case [.right]: position = .right
+        case [.top]: position = .top
+        case [.bottom]: position = .bottom
+        case [.left, .top]: position = .topLeft
+        case [.right, .top]: position = .topRight
+        case [.left, .bottom]: position = .bottomLeft
+        default: position = .bottomRight
+        }
+        return .frameResize(position: position, directions: .all)
     }
 
     // MARK: - 键盘
@@ -485,8 +495,8 @@ final class OverlayView: NSView {
 
         if let active {
             borderLayer.isHidden = false
-            borderLayer.lineWidth = selection == nil ? 2 : 1
-            borderLayer.path = CGPath(rect: active.insetBy(dx: 0.5, dy: 0.5), transform: nil)
+            borderLayer.lineWidth = selection == nil ? 3 : 2.5
+            borderLayer.path = CGPath(rect: active, transform: nil)
         } else {
             borderLayer.isHidden = true
         }
@@ -494,7 +504,7 @@ final class OverlayView: NSView {
         if let sel = selection, phase != .drawing {
             let handles = CGMutablePath()
             for (point, _) in handlePoints(for: sel) {
-                handles.addEllipse(in: CGRect(x: point.x - 3.5, y: point.y - 3.5, width: 7, height: 7))
+                handles.addEllipse(in: CGRect(x: point.x - 4.5, y: point.y - 4.5, width: 9, height: 9))
             }
             handleLayer.path = handles
             handleLayer.isHidden = false

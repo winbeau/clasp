@@ -14,6 +14,8 @@ final class PinController: NSObject, NSWindowDelegate {
     private let view: PinView
     private var ocrView: OCRLayerView?
     private var ocrBusy = false
+    /// 是否把识别出的每一行都标出来（⌘E 切换）。不标出来时文字照样可以选。
+    private var textBoxesShown = false
 
     init(image: CGImage, baseSize: CGSize, frame: CGRect) {
         self.image = image
@@ -41,6 +43,7 @@ final class PinController: NSObject, NSWindowDelegate {
         panel.orderFrontRegardless()
         panel.makeKey()
         panel.makeFirstResponder(view)
+        recognizeText()
     }
 
     func close(notifyManager: Bool = true) {
@@ -74,7 +77,7 @@ final class PinController: NSObject, NSWindowDelegate {
     @objc func resetZoom() { zoom(by: 1 / zoom) }
 
     @objc func copyContent() {
-        if let ocrView, !ocrView.selected.isEmpty {
+        if let ocrView, ocrView.hasSelection {
             ImageIO.copyToPasteboard(text: ocrView.textForCopy)
             Toast.show("已复制文字")
         } else {
@@ -101,28 +104,44 @@ final class PinController: NSObject, NSWindowDelegate {
         }
     }
 
-    @objc func toggleOCR() {
-        if let ocrView {
-            ocrView.removeFromSuperview()
-            self.ocrView = nil
-            return
-        }
-        guard !ocrBusy else { return }
+    /// 贴图一出现就在后台识别文字，之后鼠标移到文字上就能直接拖选。
+    private func recognizeText() {
+        guard ocrView == nil, !ocrBusy else { return }
         ocrBusy = true
         Task { @MainActor in
             let lines = (try? await TextRecognizer.recognize(self.image)) ?? []
             self.ocrBusy = false
-            guard self.panel.isVisible else { return }
-            if lines.isEmpty {
-                Toast.show("没有识别到文字", symbol: "text.magnifyingglass")
+            guard self.panel.isVisible, !lines.isEmpty else {
+                self.textBoxesShown = false
                 return
             }
             let layer = OCRLayerView(frame: self.view.bounds)
             layer.autoresizingMask = [.width, .height]
+            layer.showsLineBoxes = self.textBoxesShown
+            layer.managesCursor = true
             layer.lines = lines
             self.view.addSubview(layer)
             self.ocrView = layer
         }
+    }
+
+    /// ⌘E：把识别出的文字区域标出来 / 收起。
+    @objc func toggleOCR() {
+        if let ocrView {
+            textBoxesShown.toggle()
+            ocrView.showsLineBoxes = textBoxesShown
+        } else if ocrBusy {
+            textBoxesShown = true   // 还在识别，识别完直接标出来
+        } else {
+            Toast.show("没有识别到文字", symbol: "text.magnifyingglass")
+        }
+    }
+
+    /// Esc：有选中的文字时先取消选择，返回 true。
+    func clearTextSelection() -> Bool {
+        guard let ocrView, ocrView.hasSelection else { return false }
+        ocrView.clearSelection()
+        return true
     }
 
     @objc func selectAllText() { ocrView?.selectAll() }
@@ -144,7 +163,7 @@ final class PinController: NSObject, NSWindowDelegate {
         add("复制", #selector(copyContent), key: "c")
         add("保存", #selector(save), key: "s")
         menu.addItem(.separator())
-        add(ocrView == nil ? "识别文字" : "隐藏文字层", #selector(toggleOCR), key: "e")
+        add(textBoxesShown ? "隐藏文字区域" : "显示文字区域", #selector(toggleOCR), key: "e")
         if ocrView != nil { add("复制全部文字", #selector(copyAllText)) }
         menu.addItem(.separator())
         let opacity = NSMenuItem(title: "不透明度", action: nil, keyEquivalent: "")
@@ -259,7 +278,8 @@ final class PinView: NSView {
         let command = event.modifierFlags.contains(.command)
         let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
         switch Int(event.keyCode) {
-        case kVK_Escape: controller.close()
+        case kVK_Escape:
+            if !controller.clearTextSelection() { controller.close() }
         case kVK_ANSI_W where command: controller.close()
         case kVK_ANSI_C where command: controller.copyContent()
         case kVK_ANSI_S where command: controller.save()

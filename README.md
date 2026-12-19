@@ -26,8 +26,8 @@
 |---|---|
 | **Clipboard history** | Text and images, searchable, kept on disk. Copied files are not recorded, and anything a password manager marks as concealed or transient is skipped. |
 | **Smart screenshots** | <kbd>⌘</kbd><kbd>1</kbd> freezes every screen. The selection snaps to the window or interface element under the pointer; scroll to step through the hierarchy, or drag your own rectangle. |
-| **Pin to desktop** | <kbd>⌘</kbd><kbd>T</kbd> floats the selection in place, above every window. Drag it, zoom with scroll or pinch, change opacity, double-click to close. |
-| **On-device text recognition** | <kbd>⌘</kbd><kbd>E</kbd> runs the system Vision framework on the selection or on a pin. Drag across lines to copy just those. Chinese and English, offline. |
+| **Pin to desktop** | <kbd>⌘</kbd><kbd>T</kbd> floats the selection in place, above every window. Its text is recognized right away: move over the words and drag to select them like ordinary text. Drag anywhere else to move the pin, zoom with scroll or pinch, change opacity, double-click to close. |
+| **On-device text recognition** | The system Vision framework, offline, Chinese and English. Automatic on pins; on a selection <kbd>⌘</kbd><kbd>E</kbd> marks every recognized line. Selection is per character, and <kbd>⌘</kbd><kbd>C</kbd> copies it. |
 | **Region recording** | <kbd>⌘</kbd><kbd>2</kbd> records the selected region to H.264 MP4 at 30 or 60 fps, with optional system audio. |
 | **Settings** | <kbd>⌘</kbd><kbd>,</kbd> — rebind every global shortcut, choose the save folder, image format, frame rate and history size. |
 
@@ -75,7 +75,7 @@ Clipboard history works without either. If another clipboard or screenshot tool 
 | <kbd>↩</kbd> or <kbd>⌘</kbd><kbd>C</kbd> | Copy the image (in record mode, <kbd>↩</kbd> starts recording) |
 | <kbd>⌘</kbd><kbd>T</kbd> | Pin to desktop |
 | <kbd>⌘</kbd><kbd>E</kbd> | Recognize text |
-| <kbd>⌘</kbd><kbd>S</kbd> | Save to the folder set in Settings (default `~/Pictures/Clasp`) |
+| <kbd>⌘</kbd><kbd>S</kbd> | Save to the folder set in Settings (default `~/Downloads`) |
 | <kbd>⌘</kbd><kbd>A</kbd> | Select the whole screen, or all recognized text |
 | Arrows, <kbd>⇧</kbd> + arrows | Nudge the selection by 1 or 10 points |
 | Scroll | Step to a larger or smaller element |
@@ -92,7 +92,7 @@ Clipboard history works without either. If another clipboard or screenshot tool 
 | <kbd>⌘</kbd><kbd>P</kbd> | Keep the entry at the top |
 | <kbd>⌘</kbd><kbd>⌫</kbd> | Delete |
 
-**On a pin**: drag to move, scroll or pinch to zoom, <kbd>⌘</kbd><kbd>0</kbd> resets the size, <kbd>⌘</kbd><kbd>C</kbd> / <kbd>⌘</kbd><kbd>S</kbd> / <kbd>⌘</kbd><kbd>E</kbd> as above, right-click for the menu, double-click or <kbd>Esc</kbd> to close.
+**On a pin**: drag across text to select it, drag elsewhere to move, scroll or pinch to zoom, <kbd>⌘</kbd><kbd>0</kbd> resets the size, <kbd>⌘</kbd><kbd>C</kbd> copies the selected text (or the image when nothing is selected), <kbd>⌘</kbd><kbd>A</kbd> selects all text, <kbd>⌘</kbd><kbd>E</kbd> shows where text was found, <kbd>⌘</kbd><kbd>S</kbd> saves, right-click for the menu, double-click or <kbd>Esc</kbd> to close.
 
 Clasp also answers a URL scheme, which is handy for scripts and launchers: `clasp://screenshot`, `clasp://record`, `clasp://history`, `clasp://pin`, `clasp://settings`.
 

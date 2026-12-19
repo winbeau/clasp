@@ -87,10 +87,10 @@ final class Prefs: ObservableObject {
         }
     }
 
+    /// 截图和录屏默认存进「下载」文件夹。
     static var defaultSaveDirectory: String {
-        let pictures = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first
-            ?? FileManager.default.homeDirectoryForCurrentUser
-        return pictures.appendingPathComponent("Clasp").path
+        (FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")).path
     }
 
     func setHotkey(_ hotkey: Hotkey?, for action: HotkeyAction) {

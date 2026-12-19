@@ -9,6 +9,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var monitor: ClipboardMonitor!
     private var historyPanel: HistoryPanelController!
     private var statusItem: NSStatusItem!
+    #if DEBUG
+    /// 菜单栏图标所在窗口的位置，自检用。
+    var statusItemFrame: CGRect? { statusItem?.button?.window?.frame }
+    #endif
     private var cancellables = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -27,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupMainMenu()
         setupStatusItem()
         TextRecognizer.prewarm()
+        BackgroundCursor.enable()
         bindPrefs()
         applyHotkeys()
     }
@@ -102,7 +107,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - 菜单栏
 
     private func setupStatusItem() {
+        // 新图标默认排在菜单栏最左边，图标多的时候会被刘海或折叠工具挡住。
+        // 第一次启动时把位置定在电池图标左侧（数值是到屏幕右边缘的距离），之后用户拖到哪就记在哪。
+        let autosaveName = "ClaspStatusItem"
+        let positionKey = "NSStatusItem Preferred Position \(autosaveName)"
+        if UserDefaults.standard.object(forKey: positionKey) == nil {
+            UserDefaults.standard.set(260.0, forKey: positionKey)
+        }
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.autosaveName = autosaveName
+        statusItem.isVisible = true
         updateStatusIcon()
         if let button = statusItem.button {
             button.target = self
