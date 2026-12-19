@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import HotkeyKit
 import ServiceManagement
 import SwiftUI
