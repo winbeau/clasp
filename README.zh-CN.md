@@ -46,7 +46,7 @@
 xattr -dr com.apple.quarantine "/Applications/Clasp.app"
 ```
 
-首次打开时右键 →「打开」效果相同。每个 Release 还附带同一个应用的 `.zip` 和 `SHA256SUMS`。需要 macOS 26 或更高版本，通用二进制（Apple 芯片和 Intel）。
+不执行命令的话首次打开会被拦下，到「系统设置 › 隐私与安全性」里点「仍要打开」也可以。每个 Release 还附带同一个应用的 `.zip` 和 `SHA256SUMS`。需要 macOS 26 或更高版本，通用二进制（Apple 芯片和 Intel）。
 
 Clasp 需要两项权限，都在「系统设置 › 隐私与安全性」里：
 

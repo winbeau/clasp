@@ -46,7 +46,7 @@ Download **Clasp-<version>.dmg** from the [latest release](https://github.com/wi
 xattr -dr com.apple.quarantine "/Applications/Clasp.app"
 ```
 
-Right-click → **Open** on the first launch does the same thing. Every release also attaches the same app as a `.zip`, plus `SHA256SUMS`. macOS 26 or later, universal (Apple silicon and Intel).
+Without the command, the first launch is blocked; allow it under **System Settings › Privacy & Security › Open Anyway**. Every release also attaches the same app as a `.zip`, plus `SHA256SUMS`. macOS 26 or later, universal (Apple silicon and Intel).
 
 Clasp needs two permissions, both under **System Settings › Privacy & Security**:
 
