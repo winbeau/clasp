@@ -173,15 +173,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(item)
             return item
         }
-        _ = add("框选截图", #selector(menuScreenshot), hotkey: .screenshot)
-        _ = add("框选录屏", #selector(menuRecord), hotkey: .record)
-        _ = add("贴出剪贴板内容", #selector(menuPinClipboard), hotkey: .pinClipboard)
+        _ = add("截图", #selector(menuScreenshot), hotkey: .screenshot)
+        _ = add("录屏", #selector(menuRecord), hotkey: .record)
+        _ = add("贴出剪贴板", #selector(menuPinClipboard), hotkey: .pinClipboard)
         _ = add("剪贴板历史", #selector(menuHistory), hotkey: .history)
         menu.addItem(.separator())
-        let pause = add(monitor.isPaused ? "继续记录剪贴板" : "暂停记录剪贴板", #selector(menuTogglePause))
+        let pause = add(monitor.isPaused ? "继续记录" : "暂停记录", #selector(menuTogglePause))
         pause.state = monitor.isPaused ? .on : .off
         if PinManager.shared.count > 0 {
-            _ = add("关闭全部贴图（\(PinManager.shared.count)）", #selector(menuCloseAllPins))
+            _ = add("关闭全部贴图", #selector(menuCloseAllPins))
         }
         menu.addItem(.separator())
         let settings = add("设置…", #selector(menuSettings))

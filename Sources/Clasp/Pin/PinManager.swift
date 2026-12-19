@@ -40,7 +40,7 @@ final class PinManager {
             pin(image: image, scale: scale)
             return
         }
-        Toast.show("剪贴板里没有可以贴出的图片或文字", symbol: "pin.slash")
+        Toast.show("剪贴板是空的", symbol: "pin.slash")
     }
 
     func remove(_ controller: PinController) {

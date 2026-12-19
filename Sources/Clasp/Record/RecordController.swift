@@ -38,7 +38,8 @@ final class RecordController: NSObject, SCStreamDelegate, SCStreamOutput, SCReco
                 self.hud = nil
                 self.stream = nil
                 self.recordingOutput = nil
-                Toast.show("录屏启动失败：\(error.localizedDescription)", symbol: "exclamationmark.triangle.fill")
+                NSLog("Clasp: 录屏失败 %@", "\(error)")
+                Toast.show("录屏失败", symbol: "exclamationmark.triangle.fill")
             }
             self.isStarting = false
             self.onStateChange?()
@@ -118,14 +119,16 @@ final class RecordController: NSObject, SCStreamDelegate, SCStreamOutput, SCReco
             onStateChange?()
         }
         if let error {
-            Toast.show("录屏出错：\(error.localizedDescription)", symbol: "exclamationmark.triangle.fill")
+            NSLog("Clasp: 录屏失败 %@", "\(error)")
+            Toast.show("录屏失败", symbol: "exclamationmark.triangle.fill")
             return
         }
         guard FileManager.default.fileExists(atPath: url.path) else {
-            Toast.show("录屏没有生成文件", symbol: "exclamationmark.triangle.fill")
+            NSLog("Clasp: 录屏失败 %@", "没有生成文件")
+            Toast.show("录屏失败", symbol: "exclamationmark.triangle.fill")
             return
         }
-        Toast.show("录屏已保存到 \(url.deletingLastPathComponent().lastPathComponent)", symbol: "film")
+        Toast.show("已保存")
         if Prefs.shared.revealAfterRecord {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         }

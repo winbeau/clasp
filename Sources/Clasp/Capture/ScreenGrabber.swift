@@ -11,7 +11,7 @@ struct ScreenShot {
 
 enum ScreenGrabber {
     static var hasPermission: Bool { CGPreflightScreenCaptureAccess() }
-    static let permissionHint = "请先在「系统设置 › 隐私与安全性 › 屏幕录制」里允许 Clasp，然后重新打开它"
+    static let permissionHint = "需要屏幕录制权限，在设置里开启"
 
     /// 没有权限时触发系统授权弹窗，返回当前是否已授权。
     @discardableResult

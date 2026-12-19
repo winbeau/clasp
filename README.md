@@ -86,7 +86,7 @@ Clipboard history works without either. If another clipboard or screenshot tool 
 | Keys | Action |
 |---|---|
 | Type | Search |
-| <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Tab</kbd> | Move; switch between All, Text and Images |
+| <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Tab</kbd> | Move up and down |
 | <kbd>↩</kbd> | Paste into the front app |
 | <kbd>⌘</kbd><kbd>T</kbd> | Pin the entry to the desktop |
 | <kbd>⌘</kbd><kbd>P</kbd> | Keep the entry at the top |

@@ -17,13 +17,13 @@ enum ScriptedCapture {
 
         let n = text.split(separator: ",").compactMap { Double($0) }
         guard n.count == 4, n[2] >= 1, n[3] >= 1 else {
-            Toast.show("rect 的格式是 x,y,宽,高", symbol: "exclamationmark.triangle.fill")
+            Toast.show("rect 格式：x,y,宽,高", symbol: "exclamationmark.triangle.fill")
             return true
         }
         // 转成 Cocoa 全局坐标；落在哪块屏幕就用哪块，超出屏幕的部分裁掉。
         let cocoa = Geo.flip(CGRect(x: n[0], y: n[1], width: n[2], height: n[3]))
         guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(cocoa) }) else {
-            Toast.show("这块区域不在任何屏幕上", symbol: "exclamationmark.triangle.fill")
+            Toast.show("区域不在屏幕内", symbol: "exclamationmark.triangle.fill")
             return true
         }
         let rect = cocoa.intersection(screen.frame).snapped
@@ -52,14 +52,15 @@ enum ScriptedCapture {
                     switch action {
                     case "copy":
                         ImageIO.copyToPasteboard(image, scale: s)
-                        Toast.show("已复制截图")
+                        Toast.show("已复制")
                     case "pin":
                         PinManager.shared.pin(image: image, scale: s, at: rect)
                     default:
                         CaptureSession.save(image)
                     }
                 } catch {
-                    Toast.show("截屏失败：\(error.localizedDescription)", symbol: "exclamationmark.triangle.fill")
+                    NSLog("Clasp: 截图失败 %@", "\(error)")
+                    Toast.show("截图失败", symbol: "exclamationmark.triangle.fill")
                 }
             }
         }

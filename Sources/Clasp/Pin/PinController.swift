@@ -79,17 +79,17 @@ final class PinController: NSObject, NSWindowDelegate {
     @objc func copyContent() {
         if let ocrView, ocrView.hasSelection {
             ImageIO.copyToPasteboard(text: ocrView.textForCopy)
-            Toast.show("已复制文字")
+            Toast.show("已复制")
         } else {
             ImageIO.copyToPasteboard(image, scale: CGFloat(image.width) / baseSize.width)
-            Toast.show("已复制图片")
+            Toast.show("已复制")
         }
     }
 
     @objc func copyAllText() {
         guard let ocrView else { return }
         ImageIO.copyToPasteboard(text: ocrView.allText)
-        Toast.show("已复制全部文字")
+        Toast.show("已复制")
     }
 
     @objc func save() {
@@ -98,9 +98,10 @@ final class PinController: NSObject, NSWindowDelegate {
         do {
             guard let data = ImageIO.data(image, format: format) else { throw CocoaError(.fileWriteUnknown) }
             try data.write(to: url, options: .atomic)
-            Toast.show("已保存到 \(url.deletingLastPathComponent().lastPathComponent)", symbol: "square.and.arrow.down.fill")
+            Toast.show("已保存")
         } catch {
-            Toast.show("保存失败：\(error.localizedDescription)", symbol: "exclamationmark.triangle.fill")
+            NSLog("Clasp: 保存失败 %@", "\(error)")
+            Toast.show("保存失败", symbol: "exclamationmark.triangle.fill")
         }
     }
 
@@ -133,7 +134,7 @@ final class PinController: NSObject, NSWindowDelegate {
         } else if ocrBusy {
             textBoxesShown = true   // 还在识别，识别完直接标出来
         } else {
-            Toast.show("没有识别到文字", symbol: "text.magnifyingglass")
+            Toast.show("没有文字", symbol: "text.magnifyingglass")
         }
     }
 

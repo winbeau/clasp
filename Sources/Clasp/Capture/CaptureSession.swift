@@ -45,7 +45,8 @@ final class CaptureSession {
                 current = session
                 session.present()
             } catch {
-                Toast.show("截屏失败：\(error.localizedDescription)", symbol: "exclamationmark.triangle.fill")
+                NSLog("Clasp: 截图失败 %@", "\(error)")
+                Toast.show("截图失败", symbol: "exclamationmark.triangle.fill")
             }
         }
     }
@@ -105,9 +106,10 @@ final class CaptureSession {
         do {
             guard let data = ImageIO.data(image, format: format) else { throw CocoaError(.fileWriteUnknown) }
             try data.write(to: url, options: .atomic)
-            Toast.show("已保存到 \(url.deletingLastPathComponent().lastPathComponent)", symbol: "square.and.arrow.down.fill")
+            Toast.show("已保存")
         } catch {
-            Toast.show("保存失败：\(error.localizedDescription)", symbol: "exclamationmark.triangle.fill")
+            NSLog("Clasp: 保存失败 %@", "\(error)")
+            Toast.show("保存失败", symbol: "exclamationmark.triangle.fill")
         }
     }
 
@@ -123,11 +125,11 @@ final class CaptureSession {
             if let text = view.ocrTextForCopy {
                 ImageIO.copyToPasteboard(text: text)
                 finish()
-                Toast.show("已复制文字")
+                Toast.show("已复制")
             } else if let image = view.croppedImage() {
                 ImageIO.copyToPasteboard(image, scale: view.shot.scale)
                 finish()
-                Toast.show("已复制截图")
+                Toast.show("已复制")
             }
 
         case .pin:

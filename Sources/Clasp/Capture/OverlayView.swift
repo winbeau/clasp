@@ -41,8 +41,6 @@ final class OverlayView: NSView {
     private let dimLayer = CAShapeLayer()
     private let borderLayer = CAShapeLayer()
     private let handleLayer = CAShapeLayer()
-    private let badgeLayer = CALayer()
-    private let badgeText = CATextLayer()
     private let loupe = LoupeLayer()
 
     private var toolbarHost: NSHostingView<CaptureToolbar>?
@@ -91,15 +89,6 @@ final class OverlayView: NSView {
         handleLayer.frame = bounds
         root.addSublayer(handleLayer)
 
-        badgeLayer.backgroundColor = NSColor.black.withAlphaComponent(0.72).cgColor
-        badgeLayer.cornerRadius = 5
-        badgeText.fontSize = 11
-        badgeText.font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
-        badgeText.foregroundColor = NSColor.white.cgColor
-        badgeText.alignmentMode = .center
-        badgeText.contentsScale = scale
-        badgeLayer.addSublayer(badgeText)
-        root.addSublayer(badgeLayer)
 
         loupe.contentsScaleForText = scale
         root.addSublayer(loupe)
@@ -464,7 +453,7 @@ final class OverlayView: NSView {
                 return
             }
             if lines.isEmpty {
-                Toast.show("没有识别到文字", symbol: "text.magnifyingglass")
+                Toast.show("没有文字", symbol: "text.magnifyingglass")
             } else {
                 let view = OCRLayerView(frame: sel)
                 view.lines = lines
@@ -512,29 +501,8 @@ final class OverlayView: NSView {
             handleLayer.isHidden = true
         }
 
-        updateBadge(for: active)
         updateLoupe()
         updateToolbar()
-    }
-
-    private func updateBadge(for rect: CGRect?) {
-        guard let rect else {
-            badgeLayer.isHidden = true
-            return
-        }
-        let px = pixelRect(for: rect)
-        let text = "\(Int(px.width)) × \(Int(px.height))"
-        let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
-        let textSize = (text as NSString).size(withAttributes: [.font: font])
-        let size = CGSize(width: ceil(textSize.width) + 14, height: 20)
-        var origin = CGPoint(x: rect.minX, y: rect.maxY + 6)
-        if origin.y + size.height > bounds.maxY { origin.y = rect.maxY - size.height - 6; origin.x += 6 }
-        origin.x = min(max(origin.x, 4), bounds.maxX - size.width - 4)
-        badgeLayer.isHidden = false
-        badgeLayer.frame = CGRect(origin: origin, size: size)
-        badgeText.string = text
-        badgeText.frame = CGRect(x: 0, y: (size.height - ceil(textSize.height)) / 2 - 0.5,
-                                 width: size.width, height: ceil(textSize.height))
     }
 
     private func updateLoupe() {
@@ -583,36 +551,36 @@ final class OverlayView: NSView {
 }
 
 /// 跟随鼠标的放大镜：放大显示鼠标周围的像素，下方显示像素坐标和颜色值。
+/// 跟着鼠标的圆形放大镜，方便对准像素。
 private final class LoupeLayer: CALayer {
     private let zoomLayer = CALayer()
     private let crossLayer = CAShapeLayer()
-    private let label = CATextLayer()
     private let span = 15          // 放大区域的边长（像素，奇数）
-    private let side: CGFloat = 120
-    private let labelHeight: CGFloat = 24
+    private let side: CGFloat = 104
 
-    var contentsScaleForText: CGFloat = 2 {
-        didSet { label.contentsScale = contentsScaleForText }
-    }
+    /// 保留给调用方设置，放大镜里现在没有文字。
+    var contentsScaleForText: CGFloat = 2
 
     override init() {
         super.init()
-        bounds = CGRect(x: 0, y: 0, width: side, height: side + labelHeight)
+        bounds = CGRect(x: 0, y: 0, width: side, height: side)
         anchorPoint = .zero
-        backgroundColor = NSColor.black.withAlphaComponent(0.8).cgColor
-        cornerRadius = 10
-        borderWidth = 1
-        borderColor = NSColor.white.withAlphaComponent(0.7).cgColor
-        masksToBounds = true
+        shadowColor = NSColor.black.cgColor
+        shadowOpacity = 0.3
+        shadowRadius = 8
+        shadowOffset = CGSize(width: 0, height: -2)
 
-        zoomLayer.frame = CGRect(x: 0, y: labelHeight, width: side, height: side)
+        zoomLayer.frame = bounds
         zoomLayer.magnificationFilter = .nearest
         zoomLayer.contentsGravity = .resize
+        zoomLayer.cornerRadius = side / 2
+        zoomLayer.masksToBounds = true
+        zoomLayer.borderWidth = 2
+        zoomLayer.borderColor = NSColor.white.withAlphaComponent(0.9).cgColor
         addSublayer(zoomLayer)
 
         let cell = side / CGFloat(span)
-        let center = CGRect(x: (side - cell) / 2, y: labelHeight + (side - cell) / 2, width: cell, height: cell)
-        crossLayer.path = CGPath(rect: center, transform: nil)
+        crossLayer.path = CGPath(rect: CGRect(x: (side - cell) / 2, y: (side - cell) / 2, width: cell, height: cell), transform: nil)
         crossLayer.fillColor = nil
         crossLayer.strokeColor = NSColor.white.cgColor
         crossLayer.lineWidth = 1
@@ -621,13 +589,6 @@ private final class LoupeLayer: CALayer {
         crossLayer.shadowRadius = 0.5
         crossLayer.shadowOffset = .zero
         addSublayer(crossLayer)
-
-        label.frame = CGRect(x: 0, y: 4, width: side, height: 15)
-        label.fontSize = 10.5
-        label.font = NSFont.monospacedSystemFont(ofSize: 10.5, weight: .regular)
-        label.foregroundColor = NSColor.white.cgColor
-        label.alignmentMode = .center
-        addSublayer(label)
     }
 
     override init(layer: Any) { super.init(layer: layer) }
@@ -640,16 +601,5 @@ private final class LoupeLayer: CALayer {
         let x = min(max(pixelX, half), image.width - half - 1)
         let y = min(max(pixelY, half), image.height - half - 1)
         zoomLayer.contents = image.cropping(to: CGRect(x: x - half, y: y - half, width: span, height: span))
-        label.string = "\(pixelX), \(pixelY)  \(hexColor(of: image, x: x, y: y))"
-    }
-
-    private func hexColor(of image: CGImage, x: Int, y: Int) -> String {
-        guard let pixel = image.cropping(to: CGRect(x: x, y: y, width: 1, height: 1)) else { return "" }
-        var rgba = [UInt8](repeating: 0, count: 4)
-        guard let ctx = CGContext(data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return "" }
-        ctx.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        return String(format: "#%02X%02X%02X", rgba[0], rgba[1], rgba[2])
     }
 }

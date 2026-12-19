@@ -15,7 +15,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         if window == nil {
             let host = NSHostingController(rootView: SettingsView(onClearHistory: { [weak self] in self?.onClearHistory() }))
             let window = NSWindow(contentViewController: host)
-            window.title = "Clasp 设置"
+            window.title = "设置"
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.isReleasedWhenClosed = false
             window.delegate = self
@@ -55,14 +55,14 @@ struct SettingsView: View {
                 Picker("保留条数", selection: $prefs.maxHistory) {
                     ForEach([100, 300, 500, 1000], id: \.self) { Text("\($0) 条").tag($0) }
                 }
-                Toggle("选中后自动粘贴到当前应用", isOn: $prefs.autoPaste)
+                Toggle("选中后直接粘贴", isOn: $prefs.autoPaste)
                 LabeledContent("历史记录") {
                     Button("清空…", role: .destructive) { confirmClear = true }
                 }
             }
 
             Section("截图与贴图") {
-                Toggle("智能框选窗口和界面元素", isOn: $prefs.smartDetect)
+                Toggle("智能框选", isOn: $prefs.smartDetect)
                 Picker("保存格式", selection: $prefs.imageFormat) {
                     Text("PNG").tag("png")
                     Text("JPEG").tag("jpg")
@@ -85,7 +85,7 @@ struct SettingsView: View {
                 }
                 Toggle("录制系统声音", isOn: $prefs.recordSystemAudio)
                 Toggle("显示鼠标指针", isOn: $prefs.recordShowCursor)
-                Toggle("结束后在访达中显示", isOn: $prefs.revealAfterRecord)
+                Toggle("录完在访达中显示", isOn: $prefs.revealAfterRecord)
             }
 
             Section {
@@ -94,17 +94,14 @@ struct SettingsView: View {
                 }
             } header: {
                 Text("快捷键")
-            } footer: {
-                Text("框选之后：↩ 复制，⌘T 贴到桌面，⌘E 识别文字，⌘S 保存，Esc 取消；滚轮切换智能框选的层级。")
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Section("权限") {
-                permissionRow("屏幕录制", detail: "截图和录屏需要", granted: screenGranted) {
+                permissionRow("屏幕录制", detail: "截图、录屏", granted: screenGranted) {
                     CGRequestScreenCaptureAccess()
                     openPrivacyPane("Privacy_ScreenCapture")
                 }
-                permissionRow("辅助功能", detail: "自动粘贴、识别界面元素需要", granted: accessibilityGranted) {
+                permissionRow("辅助功能", detail: "自动粘贴、智能框选", granted: accessibilityGranted) {
                     let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
                     AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
                     openPrivacyPane("Privacy_Accessibility")
@@ -117,20 +114,20 @@ struct SettingsView: View {
             screenGranted = CGPreflightScreenCaptureAccess()
             accessibilityGranted = AXIsProcessTrusted()
         }
-        .confirmationDialog("清空剪贴板历史？", isPresented: $confirmClear) {
-            Button("清空（保留置顶）", role: .destructive, action: onClearHistory)
+        .confirmationDialog("清空历史？", isPresented: $confirmClear) {
+            Button("清空", role: .destructive, action: onClearHistory)
         } message: {
-            Text("置顶的条目会保留。")
+            Text("置顶的会保留")
         }
     }
 
     private func permissionRow(_ title: String, detail: String, granted: Bool, request: @escaping () -> Void) -> some View {
         LabeledContent {
             if granted {
-                Label("已授权", systemImage: "checkmark.circle.fill")
+                Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
             } else {
-                Button("去授权…", action: request)
+                Button("开启…", action: request)
             }
         } label: {
             Text(title)
@@ -164,7 +161,8 @@ struct SettingsView: View {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            Toast.show("设置登录启动失败：\(error.localizedDescription)", symbol: "exclamationmark.triangle.fill")
+            NSLog("Clasp: 设置失败 %@", "\(error)")
+            Toast.show("设置失败", symbol: "exclamationmark.triangle.fill")
             launchAtLogin = SMAppService.mainApp.status == .enabled
         }
     }
@@ -182,7 +180,7 @@ private struct HotkeyRecorder: View {
             if prefs.hotkeyConflicts.contains(action), !recording {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.yellow)
-                    .help("这个快捷键注册失败，可能被其他程序占用")
+                    .help("被其他程序占用")
             }
             Button {
                 if recording { stop() } else { start() }

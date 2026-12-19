@@ -16,20 +16,24 @@ final class HistoryPanelController: NSObject, NSWindowDelegate {
     private let model: HistoryViewModel
     private var keyMonitor: Any?
 
-    static let size = CGSize(width: 400, height: 540)
+    static let size = CGSize(width: 420, height: 460)
+    static let cornerRadius: CGFloat = 26
+    /// 玻璃面板四周留给投影的透明余量。
+    static let margin: CGFloat = 40
 
     init(store: HistoryStore, monitor: ClipboardMonitor) {
         self.store = store
         self.monitor = monitor
         model = HistoryViewModel(store: store)
-        panel = HistoryPanel(contentRect: CGRect(origin: .zero, size: HistoryPanelController.size),
+        panel = HistoryPanel(contentRect: CGRect(origin: .zero, size: HistoryPanelController.size)
+                                .insetBy(dx: -HistoryPanelController.margin, dy: -HistoryPanelController.margin),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         super.init()
 
         panel.isReleasedWhenClosed = false
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = false   // 玻璃自带投影
         panel.level = .popUpMenu
         panel.hidesOnDeactivate = false
         panel.animationBehavior = .utilityWindow
@@ -37,12 +41,16 @@ final class HistoryPanelController: NSObject, NSWindowDelegate {
         panel.delegate = self
 
         let glass = NSGlassEffectView()
-        glass.cornerRadius = 24
+        glass.cornerRadius = HistoryPanelController.cornerRadius
         let host = NSHostingView(rootView: HistoryView(model: model, store: store))
         glass.contentView = host
-        glass.frame = CGRect(origin: .zero, size: HistoryPanelController.size)
-        glass.autoresizingMask = [.width, .height]
-        panel.contentView = glass
+        // 玻璃自己带一圈柔和的投影。窗口和玻璃一样大的话，投影会被窗口边缘切成方角，
+        // 所以窗口四周各留出一圈透明的余量。
+        let margin = HistoryPanelController.margin
+        let container = NSView(frame: CGRect(origin: .zero, size: HistoryPanelController.size).insetBy(dx: -margin, dy: -margin))
+        glass.frame = CGRect(origin: CGPoint(x: margin, y: margin), size: HistoryPanelController.size)
+        container.addSubview(glass)
+        panel.contentView = container
 
         model.onPaste = { [weak self] item in self?.paste(item) }
         model.onCopy = { [weak self] item in
@@ -82,7 +90,7 @@ final class HistoryPanelController: NSObject, NSWindowDelegate {
             origin.y = min(max(origin.y, visible.minY + 8), visible.maxY - size.height - 4)
         }
         model.reset()
-        panel.setFrame(CGRect(origin: origin, size: size), display: true)
+        panel.setFrame(CGRect(origin: origin, size: size).insetBy(dx: -HistoryPanelController.margin, dy: -HistoryPanelController.margin), display: true)
         panel.makeKeyAndOrderFront(nil)
         installKeyMonitor()
     }
@@ -150,7 +158,7 @@ final class HistoryPanelController: NSObject, NSWindowDelegate {
         case kVK_Escape:
             if model.query.isEmpty { hide() } else { model.query = "" }
         case kVK_Tab:
-            model.cycleKind(forward: !flags.contains(.shift))
+            model.move(flags.contains(.shift) ? -1 : 1)
         case kVK_Delete where command:
             model.deleteSelected()
         case kVK_ANSI_T where command:

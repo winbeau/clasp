@@ -55,15 +55,16 @@ private struct ToastView: View {
     let symbol: String
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary)
             Text(text)
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: 12.5, weight: .medium))
                 .lineLimit(1)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .frame(height: 30)
         .glassEffect(.regular, in: .capsule)
         .padding(14)
     }

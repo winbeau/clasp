@@ -4,7 +4,6 @@ import SwiftUI
 
 final class HistoryViewModel: ObservableObject {
     @Published var query = "" { didSet { fixSelection() } }
-    @Published var kind: ClipItem.Kind? { didSet { fixSelection() } }
     @Published var selectedID: UUID?
     /// 每次打开面板加一，用来让搜索框重新获得焦点。
     @Published var focusToken = 0
@@ -20,7 +19,7 @@ final class HistoryViewModel: ObservableObject {
         self.store = store
     }
 
-    var visible: [ClipItem] { store.filtered(query: query, kind: kind) }
+    var visible: [ClipItem] { store.filtered(query: query, kind: nil) }
 
     var selected: ClipItem? {
         guard let selectedID else { return nil }
@@ -29,7 +28,6 @@ final class HistoryViewModel: ObservableObject {
 
     func reset() {
         query = ""
-        kind = nil
         selectedID = visible.first?.id
         focusToken += 1
     }
@@ -39,12 +37,6 @@ final class HistoryViewModel: ObservableObject {
         guard !items.isEmpty else { return }
         let index = items.firstIndex { $0.id == selectedID } ?? -1
         selectedID = items[min(max(index + delta, 0), items.count - 1)].id
-    }
-
-    func cycleKind(forward: Bool) {
-        let order: [ClipItem.Kind?] = [nil, .text, .image]
-        let index = order.firstIndex(of: kind) ?? 0
-        kind = order[(index + (forward ? 1 : order.count - 1)) % order.count]
     }
 
     func deleteSelected() {
@@ -71,77 +63,66 @@ struct HistoryView: View {
         let items = model.visible
         VStack(spacing: 0) {
             header
+            Divider().opacity(0.5)
             if items.isEmpty {
                 emptyState
             } else {
                 list(items)
             }
-            footer(count: items.count)
         }
         .frame(width: HistoryPanelController.size.width, height: HistoryPanelController.size.height)
+        // 滚动区域边缘的系统模糊是矩形的，会从面板的圆角外面露出来，所以关掉并按圆角裁剪。
+        .clipShape(.rect(cornerRadius: HistoryPanelController.cornerRadius, style: .continuous))
         .onAppear { searchFocused = true }
         .onChange(of: model.focusToken) { searchFocused = true }
-        .confirmationDialog("清空剪贴板历史？", isPresented: $confirmClear) {
-            Button("清空（保留置顶）", role: .destructive) { store.clear(keepPinned: true) }
+        .confirmationDialog("清空历史？", isPresented: $confirmClear) {
+            Button("清空", role: .destructive) { store.clear(keepPinned: true) }
         } message: {
-            Text("置顶的条目会保留。")
+            Text("置顶的会保留")
         }
     }
 
+    /// 一行：搜索框和「更多」。
     private var header: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                TextField("搜索剪贴板历史", text: $model.query)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 14))
-                    .focused($searchFocused)
-                if !model.query.isEmpty {
-                    Button { model.query = "" } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
-                    }
-                    .buttonStyle(.plain)
-                }
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(.secondary)
+            TextField("搜索", text: $model.query)
+                .textFieldStyle(.plain)
+                .font(.system(size: 16))
+                .focused($searchFocused)
+            Menu {
+                Button("清空历史…") { confirmClear = true }
+                Button("设置…") { model.onSettings() }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 13, weight: .semibold))
+                    .frame(width: 24, height: 24)
+                    .contentShape(.circle)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(Color.primary.opacity(0.07), in: .capsule)
-
-            Picker("类型", selection: $model.kind) {
-                Text("全部").tag(ClipItem.Kind?.none)
-                Text("文本").tag(ClipItem.Kind?.some(.text))
-                Text("图片").tag(ClipItem.Kind?.some(.image))
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .foregroundStyle(.secondary)
+            .fixedSize()
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 14)
-        .padding(.bottom, 8)
+        .padding(.leading, 18)
+        .padding(.trailing, 12)
+        .frame(height: 52)
     }
 
     private var emptyState: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "paperclip")
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(.tertiary)
-            Text(model.query.isEmpty ? "还没有记录" : "没有匹配的记录")
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-            if model.query.isEmpty {
-                Text("复制的文本和图片会出现在这里")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Text(model.query.isEmpty ? "还没有内容" : "没有结果")
+            .font(.system(size: 13))
+            .foregroundStyle(.tertiary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func list(_ items: [ClipItem]) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 2) {
+                LazyVStack(spacing: 1) {
                     ForEach(items) { item in
                         HistoryRow(item: item, selected: item.id == model.selectedID,
                                    imageURL: store.imageURL(for: item))
@@ -149,7 +130,7 @@ struct HistoryView: View {
                             .onTapGesture { model.onPaste(item) }
                             .contextMenu {
                                 Button("粘贴") { model.onPaste(item) }
-                                Button("仅复制") { model.onCopy(item) }
+                                Button("复制") { model.onCopy(item) }
                                 Button("贴到桌面") { model.onPin(item) }
                                 Divider()
                                 Button(item.isPinned ? "取消置顶" : "置顶") { store.togglePin(item.id) }
@@ -158,38 +139,18 @@ struct HistoryView: View {
                     }
                 }
                 .padding(.horizontal, 8)
-                .padding(.vertical, 4)
+                .padding(.vertical, 8)
             }
             .scrollIndicators(.never)
+            .scrollEdgeEffectHidden(true, for: .all)
             .onChange(of: model.selectedID) { _, id in
                 if let id { proxy.scrollTo(id) }
             }
         }
     }
-
-    private func footer(count: Int) -> some View {
-        HStack(spacing: 8) {
-            Text("\(count) 条")
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text("↩ 粘贴   ⌘T 贴到桌面   ⌘P 置顶   ⌘⌫ 删除")
-                .foregroundStyle(.tertiary)
-            Spacer()
-            Button { confirmClear = true } label: { Image(systemName: "trash") }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("清空历史")
-            Button { model.onSettings() } label: { Image(systemName: "gearshape") }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("设置  ⌘,")
-        }
-        .font(.system(size: 10.5))
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-    }
 }
 
+/// 文本一条占一细行；图片是一条略高的缩略图。
 private struct HistoryRow: View {
     let item: ClipItem
     let selected: Bool
@@ -197,27 +158,26 @@ private struct HistoryRow: View {
     @State private var hovering = false
 
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
+        HStack(spacing: 9) {
+            AppIconView(bundleID: item.sourceBundleID)
             content
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 5) {
-                HStack(spacing: 4) {
-                    if item.isPinned {
-                        Image(systemName: "pin.fill").font(.system(size: 9))
-                    }
-                    AppIconView(bundleID: item.sourceBundleID)
-                }
-                Text(RelativeTime.string(for: item.date))
-                    .font(.system(size: 10))
-                    .opacity(0.65)
+            Spacer(minLength: 6)
+            if item.isPinned {
+                Image(systemName: "pin.fill")
+                    .font(.system(size: 9))
+                    .opacity(0.7)
             }
+            Text(RelativeTime.string(for: item.date))
+                .font(.system(size: 11))
+                .monospacedDigit()
+                .opacity(selected ? 0.8 : 0.45)
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .frame(minHeight: 30)
         .foregroundStyle(selected ? Color.white : Color.primary)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(selected ? Color.accentColor : Color.primary.opacity(hovering ? 0.07 : 0))
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(selected ? Color.accentColor.opacity(0.92) : Color.primary.opacity(hovering ? 0.06 : 0))
         )
         .contentShape(.rect)
         .onHover { hovering = $0 }
@@ -228,25 +188,21 @@ private struct HistoryRow: View {
         case .text:
             Text(preview)
                 .font(.system(size: 13))
-                .lineLimit(3)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .lineLimit(1)
+                .truncationMode(.tail)
         case .image:
-            VStack(alignment: .leading, spacing: 4) {
-                ThumbnailView(url: imageURL)
-                    .frame(maxWidth: min(250, max(40, CGFloat(item.pixelWidth) / 2)),
-                           maxHeight: min(110, max(24, CGFloat(item.pixelHeight) / 2)), alignment: .leading)
-                Text("\(item.pixelWidth) × \(item.pixelHeight)")
-                    .font(.system(size: 10))
-                    .opacity(0.65)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            ThumbnailView(url: imageURL)
+                .frame(maxWidth: min(220, max(36, CGFloat(item.pixelWidth) / 2)),
+                       maxHeight: min(46, max(22, CGFloat(item.pixelHeight) / 2)), alignment: .leading)
+                .padding(.vertical, 5)
         }
     }
 
+    /// 多行文本压成一行显示。
     private var preview: String {
-        let trimmed = (item.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return String(trimmed.prefix(400))
+        (item.text ?? "").prefix(300)
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
     }
 }
 
@@ -260,9 +216,10 @@ private struct ThumbnailView: View {
                 Image(nsImage: image)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .clipShape(.rect(cornerRadius: 6))
+                    .clipShape(.rect(cornerRadius: 5))
+                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
             } else {
-                RoundedRectangle(cornerRadius: 6).fill(.quaternary)
+                RoundedRectangle(cornerRadius: 5).fill(.quaternary)
             }
         }
         .task(id: url) { image = await ThumbnailCache.shared.thumbnail(for: url) }
@@ -322,12 +279,12 @@ enum RelativeTime {
         let seconds = Int(Date().timeIntervalSince(date))
         switch seconds {
         case ..<60: return "刚刚"
-        case ..<3600: return "\(seconds / 60) 分钟前"
-        case ..<86400: return "\(seconds / 3600) 小时前"
-        case ..<(86400 * 30): return "\(seconds / 86400) 天前"
+        case ..<3600: return "\(seconds / 60) 分钟"
+        case ..<86400: return "\(seconds / 3600) 小时"
+        case ..<(86400 * 30): return "\(seconds / 86400) 天"
         default:
             let formatter = DateFormatter()
-            formatter.dateFormat = "yyyy-MM-dd"
+            formatter.dateFormat = "M月d日"
             return formatter.string(from: date)
         }
     }

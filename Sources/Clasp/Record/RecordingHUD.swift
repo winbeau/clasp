@@ -78,11 +78,11 @@ private struct RecordingBar: View {
     @State private var pulse = false
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 9) {
             Circle()
                 .fill(.red)
-                .frame(width: 9, height: 9)
-                .opacity(pulse ? 0.35 : 1)
+                .frame(width: 8, height: 8)
+                .opacity(pulse ? 0.3 : 1)
                 .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: pulse)
                 .onAppear { pulse = true }
 
@@ -90,40 +90,29 @@ private struct RecordingBar: View {
                 if let start = model.startDate {
                     Text(timerInterval: start...Date.distantFuture, countsDown: false)
                 } else {
-                    Text("准备中…")
+                    Text("0:00")
                 }
             }
             .font(.system(size: 13, weight: .medium).monospacedDigit())
-            .frame(minWidth: 52, alignment: .leading)
+            .frame(minWidth: 40, alignment: .leading)
 
             // 这个面板不会成为当前窗口，系统的按钮样式在非当前窗口里会被画成灰色，
-            // 所以停止按钮自己画：红色胶囊加白色方块，任何时候都是这个样子。
-            HStack(spacing: 6) {
-                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                    .fill(.white)
-                    .frame(width: 9, height: 9)
-                Text("停止")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
-            .padding(.horizontal, 13)
-            .frame(height: 28)
-            .background(
-                Capsule().fill(LinearGradient(colors: [Color(red: 1, green: 0.33, blue: 0.29), Color(red: 0.92, green: 0.2, blue: 0.18)],
-                                              startPoint: .top, endPoint: .bottom))
-            )
-            .overlay(Capsule().strokeBorder(.white.opacity(0.28), lineWidth: 0.5))
-            .shadow(color: Color(red: 0.92, green: 0.2, blue: 0.18).opacity(0.45), radius: 5, y: 2)
-            .opacity(model.startDate == nil ? 0.5 : 1)
-            .contentShape(Capsule())
-            .onTapGesture { if model.startDate != nil { onStop() } }
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("停止录制")
-            .help("停止录制（也可以再按一次录屏快捷键）")
+            // 所以停止按钮自己画：红色圆钮加白色方块，任何时候都是这个样子。
+            RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                .fill(.white)
+                .frame(width: 10, height: 10)
+                .frame(width: 28, height: 28)
+                .background(Color.red.gradient, in: .circle)
+                .opacity(model.startDate == nil ? 0.5 : 1)
+                .contentShape(.circle)
+                .onTapGesture { if model.startDate != nil { onStop() } }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel("停止")
+                .help("停止")
         }
         .padding(.leading, 14)
-        .padding(.trailing, 7)
-        .padding(.vertical, 7)
+        .padding(.trailing, 5)
+        .padding(.vertical, 5)
         .glassEffect(.regular, in: .capsule)
         .padding(6)
     }
