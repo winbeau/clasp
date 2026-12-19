@@ -96,6 +96,13 @@ Clipboard history works without either. If another clipboard or screenshot tool 
 
 Clasp also answers a URL scheme, which is handy for scripts and launchers: `clasp://screenshot`, `clasp://record`, `clasp://history`, `clasp://pin`, `clasp://settings`.
 
+With a `rect` (points, origin at the top-left of the main display — the same as `screencapture -R`) the first two skip the selection step:
+
+```bash
+open "clasp://screenshot?rect=100,100,800,500&do=save"   # do: save (default), copy or pin
+open "clasp://record?rect=100,100,800,500&seconds=5"     # without seconds it records until stopped
+```
+
 ## How it works
 
 Swift, AppKit and SwiftUI with the system's Liquid Glass materials. System frameworks only — no third-party packages, no account, no network access.

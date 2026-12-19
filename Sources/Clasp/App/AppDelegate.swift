@@ -49,8 +49,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if DebugHarness.handle(url) { continue }
             #endif
             switch url.host {
-            case "screenshot": run(.screenshot)
-            case "record": run(.record)
+            case "screenshot":
+                if !ScriptedCapture.handle(url, mode: .screenshot) { run(.screenshot) }
+            case "record":
+                if !ScriptedCapture.handle(url, mode: .record) { run(.record) }
             case "history": historyPanel.show(anchor: nil)
             case "pin": run(.pinClipboard)
             case "settings": SettingsWindowController.shared.show()

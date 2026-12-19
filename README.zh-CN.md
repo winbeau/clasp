@@ -96,6 +96,13 @@ Clasp 需要两项权限，都在「系统设置 › 隐私与安全性」里：
 
 Clasp 还响应一组 URL，方便脚本和启动器调用：`clasp://screenshot`、`clasp://record`、`clasp://history`、`clasp://pin`、`clasp://settings`。
 
+前两个带上 `rect`（单位是点，原点在主屏左上角，和 `screencapture -R` 一样）就跳过框选这一步：
+
+```bash
+open "clasp://screenshot?rect=100,100,800,500&do=save"   # do：save（默认）、copy 或 pin
+open "clasp://record?rect=100,100,800,500&seconds=5"     # 不给 seconds 就一直录到手动停止
+```
+
 ## 实现
 
 Swift、AppKit 和 SwiftUI，界面用系统的液态玻璃材质。只用系统框架：没有第三方包，不用账号，不联网。

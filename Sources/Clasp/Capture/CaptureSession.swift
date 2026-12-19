@@ -31,7 +31,7 @@ final class CaptureSession {
         }
         guard !starting else { return }
         guard ScreenGrabber.requestPermission() else {
-            Toast.show("请先在「系统设置 › 隐私与安全性 › 屏幕录制」里允许 Clasp，然后重新打开它", symbol: "lock.shield")
+            Toast.show(ScreenGrabber.permissionHint, symbol: "lock.shield")
             return
         }
         starting = true
@@ -98,6 +98,19 @@ final class CaptureSession {
         }
     }
 
+    /// 按设置里的格式存进保存文件夹。
+    static func save(_ image: CGImage) {
+        let format = Prefs.shared.imageFormat
+        let url = Prefs.shared.outputURL(ext: format)
+        do {
+            guard let data = ImageIO.data(image, format: format) else { throw CocoaError(.fileWriteUnknown) }
+            try data.write(to: url, options: .atomic)
+            Toast.show("已保存到 \(url.deletingLastPathComponent().lastPathComponent)", symbol: "square.and.arrow.down.fill")
+        } catch {
+            Toast.show("保存失败：\(error.localizedDescription)", symbol: "exclamationmark.triangle.fill")
+        }
+    }
+
     func perform(_ action: CaptureAction, in view: OverlayView) {
         switch action {
         case .cancel:
@@ -125,16 +138,8 @@ final class CaptureSession {
 
         case .save:
             guard let image = view.croppedImage() else { return }
-            let format = Prefs.shared.imageFormat
-            let url = Prefs.shared.outputURL(ext: format)
             finish()
-            do {
-                guard let data = ImageIO.data(image, format: format) else { throw CocoaError(.fileWriteUnknown) }
-                try data.write(to: url, options: .atomic)
-                Toast.show("已保存到 \(url.deletingLastPathComponent().lastPathComponent)", symbol: "square.and.arrow.down.fill")
-            } catch {
-                Toast.show("保存失败：\(error.localizedDescription)", symbol: "exclamationmark.triangle.fill")
-            }
+            CaptureSession.save(image)
 
         case .record:
             guard let frame = view.selectionOnScreen else { return }
