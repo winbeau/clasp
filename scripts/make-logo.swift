@@ -1,5 +1,5 @@
 // 生成应用图标：浅色玻璃质感的圆角方块上一枚蓝色回形针。
-// 用法：swift scripts/make-icon.swift <输出目录>   → 生成 AppIcon.iconset/ 与 icon-1024.png
+// 用法：swift scripts/make-logo.swift <输出目录>   → 生成 AppIcon.iconset/ 与 icon-1024.png
 import AppKit
 
 let outDir = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ".")
