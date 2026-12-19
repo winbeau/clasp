@@ -106,7 +106,7 @@ Swift, AppKit and SwiftUI with the system's Liquid Glass materials. System frame
 | Global shortcuts | Carbon `RegisterEventHotKey` — works without Accessibility permission |
 | Screen freeze | ScreenCaptureKit `SCScreenshotManager`, one borderless overlay window per display |
 | Smart selection | `CGWindowListCopyWindowInfo` for windows, then the Accessibility element under the pointer inside that app |
-| Text recognition | Vision `VNRecognizeTextRequest`, accurate level, Simplified and Traditional Chinese plus English |
+| Text recognition | Vision `VNRecognizeTextRequest`, accurate level, Simplified and Traditional Chinese plus English. Warmed up in the background at launch, because the system takes around 15 seconds to prepare the model the first time a newly installed app uses it |
 | Recording | `SCStream` cropped to the region, written by `SCRecordingOutput` |
 | Pins and panels | Non-activating `NSPanel`s, so the app you were in keeps focus |
 

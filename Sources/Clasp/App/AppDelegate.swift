@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         setupMainMenu()
         setupStatusItem()
+        TextRecognizer.prewarm()
         bindPrefs()
         applyHotkeys()
     }

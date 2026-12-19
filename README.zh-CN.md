@@ -106,7 +106,7 @@ Swift、AppKit 和 SwiftUI，界面用系统的液态玻璃材质。只用系统
 | 全局快捷键 | Carbon `RegisterEventHotKey`，不需要辅助功能权限 |
 | 冻结屏幕 | ScreenCaptureKit 的 `SCScreenshotManager`，每块显示器一个无边框遮罩窗口 |
 | 智能框选 | 先用 `CGWindowListCopyWindowInfo` 取窗口，再向该应用查询鼠标下的辅助功能元素 |
-| 文字识别 | Vision 的 `VNRecognizeTextRequest`，精确级别，简体、繁体中文和英文 |
+| 文字识别 | Vision 的 `VNRecognizeTextRequest`，精确级别，简体、繁体中文和英文。启动时在后台预热一次，因为新装的应用第一次用它时，系统要花 15 秒左右准备模型 |
 | 录屏 | `SCStream` 裁到选区，由 `SCRecordingOutput` 写文件 |
 | 贴图和面板 | 不激活应用的 `NSPanel`，原来的应用不会丢焦点 |
 

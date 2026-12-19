@@ -7,7 +7,9 @@ import SwiftUI
 /// 坐标一律用本视图的坐标系（原点在屏幕左下，单位是点）。
 final class OverlayView: NSView {
     let shot: ScreenShot
-    private unowned let session: CaptureSession
+    // 强引用：识别文字、查询界面元素这些异步回调可能在会话结束之后才回来，
+    // unowned 会在那时崩溃。会话结束时会清空自己的窗口数组，环就断开了。
+    private let session: CaptureSession
 
     private enum Phase {
         case hovering   // 还没有选区，跟随鼠标高亮窗口 / 界面元素

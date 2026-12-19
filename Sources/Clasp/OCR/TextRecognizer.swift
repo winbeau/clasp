@@ -31,6 +31,27 @@ enum TextRecognizer {
         }
     }
 
+    /// 启动后在后台先跑一次识别。系统的识别模型冷启动可能要十几秒，之后每次只要零点几秒；
+    /// 不预热的话，这十几秒会落在用户第一次按 ⌘E 的时候。
+    static func prewarm() {
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2) {
+            let size = CGSize(width: 240, height: 64)
+            guard let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height),
+                                          bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+            context.setFillColor(.white)
+            context.fill(CGRect(origin: .zero, size: size))
+            // 要真的有字，识别模型才会被加载；只有空白图的话只会跑文字检测。
+            let line = CTLineCreateWithAttributedString(NSAttributedString(
+                string: "Clasp 文字",
+                attributes: [.font: NSFont.systemFont(ofSize: 28), .foregroundColor: NSColor.black]))
+            context.textPosition = CGPoint(x: 16, y: 20)
+            CTLineDraw(line, context)
+            guard let image = context.makeImage() else { return }
+            Task { _ = try? await recognize(image) }
+        }
+    }
+
     /// 按阅读顺序排序：先从上到下分行，同一行内从左到右。
     private static func sortedForReading(_ lines: [OCRLine]) -> [OCRLine] {
         let byTop = lines.sorted { $0.box.midY > $1.box.midY }
