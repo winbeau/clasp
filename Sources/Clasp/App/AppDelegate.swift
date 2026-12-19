@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor.capturesText = prefs.capturesText
         monitor.capturesImages = prefs.capturesImages
         monitor.start()
+        ImageIO.monitor = monitor
 
         historyPanel = HistoryPanelController(store: store, monitor: monitor)
         SettingsWindowController.shared.onClearHistory = { [weak self] in self?.store.clear(keepPinned: true) }
@@ -31,12 +32,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupMainMenu()
         setupStatusItem()
         TextRecognizer.prewarm()
+        ScreenGrabber.prewarm()
         BackgroundCursor.enable()
         bindPrefs()
         applyHotkeys()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        PasteboardImage.resolvePending()
         store.flush()
     }
 

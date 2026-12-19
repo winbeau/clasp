@@ -29,6 +29,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         // 录制快捷键时关窗，确保全局快捷键恢复。
         HotkeyCenter.shared.isPaused = false
+        // 窗口关掉就整个释放：里面有个定时查权限状态的定时器，不该在后台一直跑。
+        DispatchQueue.main.async { [weak self] in
+            self?.window?.contentViewController = nil
+            self?.window = nil
+        }
     }
 }
 

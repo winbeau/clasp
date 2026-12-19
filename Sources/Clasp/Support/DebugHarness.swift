@@ -31,7 +31,11 @@ enum DebugHarness {
             guard let session = CaptureSession.current, let view = session.debugKeyView else { break }
             let actions: [String: CaptureAction] = ["copy": .copy, "pin": .pin, "save": .save, "ocr": .ocr,
                                                     "record": .record, "cancel": .cancel]
-            if let action = actions[query["name"] ?? ""] { session.perform(action, in: view) }
+            if let action = actions[query["name"] ?? ""] {
+                let start = CFAbsoluteTimeGetCurrent()
+                session.perform(action, in: view)
+                NSLog("TIMING action %@ blocked main for %.1f ms", query["name"] ?? "", (CFAbsoluteTimeGetCurrent() - start) * 1000)
+            }
         case "debug-hud":
             // 不真的录屏，只把录屏控制条摆出来看样子。
             guard let screen = NSScreen.main else { break }

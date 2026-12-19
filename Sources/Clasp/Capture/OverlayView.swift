@@ -44,6 +44,13 @@ final class OverlayView: NSView {
     private let loupe = LoupeLayer()
 
     private var toolbarHost: NSHostingView<CaptureToolbar>?
+    private struct ToolbarState: Equatable {
+        let mode: CaptureMode
+        let ocrActive: Bool
+        let ocrBusy: Bool
+    }
+    private var toolbarState: ToolbarState?
+    private var toolbarSize = CGSize.zero
     private var ocrView: OCRLayerView?
     private var ocrBusy = false
 
@@ -526,20 +533,29 @@ final class OverlayView: NSView {
             toolbarHost?.isHidden = true
             return
         }
-        let root = CaptureToolbar(mode: session.mode, ocrActive: ocrView != nil, ocrBusy: ocrBusy) { [weak self] action in
-            guard let self else { return }
-            self.session.perform(action, in: self)
-        }
+        // 工具条的内容只取决于这三个值。它们没变时不重建 SwiftUI 视图、不重新量尺寸，
+        // 鼠标每动一下只挪一下位置。
+        let state = ToolbarState(mode: session.mode, ocrActive: ocrView != nil, ocrBusy: ocrBusy)
         let host: NSHostingView<CaptureToolbar>
-        if let toolbarHost {
+        if let toolbarHost, state == toolbarState {
             host = toolbarHost
-            host.rootView = root
         } else {
-            host = NSHostingView(rootView: root)
-            addSubview(host)
-            toolbarHost = host
+            let root = CaptureToolbar(mode: state.mode, ocrActive: state.ocrActive, ocrBusy: state.ocrBusy) { [weak self] action in
+                guard let self else { return }
+                self.session.perform(action, in: self)
+            }
+            if let toolbarHost {
+                host = toolbarHost
+                host.rootView = root
+            } else {
+                host = NSHostingView(rootView: root)
+                addSubview(host)
+                toolbarHost = host
+            }
+            toolbarState = state
+            toolbarSize = host.fittingSize
         }
-        let size = host.fittingSize
+        let size = toolbarSize
         // 优先放在选区右下角的外侧；放不下就放上方；再放不下就放进选区内部。
         var origin = CGPoint(x: sel.maxX - size.width + 4, y: sel.minY - size.height - 4)
         if origin.y < 4 { origin.y = sel.maxY + 4 }

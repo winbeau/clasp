@@ -5,6 +5,10 @@ import Foundation
 /// 剪贴板历史的持久化存储，只在主线程使用。
 ///
 /// 磁盘布局：`<directory>/index.json`（ClipItem 数组）与 `<directory>/images/<uuid>.png`。
+///
+/// 索引不是每次改动都立刻重写：改动先记在内存里，稍后合并成一次，在后台线程编码并写盘。
+/// 历史很长时整份索引有好几 MB，每复制一次就同步重写会让主线程卡几十毫秒。
+/// 退出前调用 `flush()` 把还没写的改动落盘。
 public final class HistoryStore: ObservableObject {
     /// 排序：置顶项在前，其余在后；两组内部都按 `date` 降序。
     @Published public private(set) var items: [ClipItem] = []
@@ -22,6 +26,13 @@ public final class HistoryStore: ObservableObject {
     private let imagesDirectory: URL
     private let indexURL: URL
 
+    /// 改动之后隔多久写盘；期间的多次改动合并成一次。
+    public var saveDelay: TimeInterval = 0.5
+    private let saveQueue = DispatchQueue(label: "clasp.history.save", qos: .utility)
+    private var dirty = false
+    private var saveScheduled = false
+    private let search = SearchIndex()
+
     /// 创建目录（含 images/），读取已有的 index.json；读不出来就当作空历史。
     /// 加载时丢弃图片文件已不存在的图片项。
     public init(directory: URL, maxItems: Int = 300) {
@@ -30,9 +41,16 @@ public final class HistoryStore: ObservableObject {
         self.indexURL = directory.appendingPathComponent("index.json")
         self.maxItems = maxItems
         try? FileManager.default.createDirectory(at: imagesDirectory, withIntermediateDirectories: true)
-        load()
+        let loadedCount = load()
         prune()
-        save()
+        // 加载时丢掉了东西（图片文件没了、超出上限）才需要重写索引。
+        if items.count != loadedCount { save() }
+    }
+
+    deinit {
+        guard dirty else { return }
+        let snapshot = items, url = indexURL
+        saveQueue.sync { Self.write(snapshot, to: url) }
     }
 
     /// 新增一条文本。内容哈希与已有项相同时不新建，而是把已有项的 date 更新为现在并重新排序，返回该项。
@@ -55,6 +73,14 @@ public final class HistoryStore: ObservableObject {
     public func addImage(pngData: Data, pixelWidth: Int, pixelHeight: Int,
                          sourceBundleID: String? = nil, sourceAppName: String? = nil) -> ClipItem? {
         let hash = Self.sha256Hex(pngData)
+        return addImage(pngData: pngData, contentHash: hash, pixelWidth: pixelWidth, pixelHeight: pixelHeight,
+                        sourceBundleID: sourceBundleID, sourceAppName: sourceAppName)
+    }
+
+    /// 同上，但内容哈希由调用方算好（可以在后台线程用 `HistoryStore.contentHash(of:)` 算）。
+    @discardableResult
+    public func addImage(pngData: Data, contentHash hash: String, pixelWidth: Int, pixelHeight: Int,
+                         sourceBundleID: String? = nil, sourceAppName: String? = nil) -> ClipItem? {
         if let existing = touchExisting(hash: hash, sourceBundleID: sourceBundleID, sourceAppName: sourceAppName) {
             return existing
         }
@@ -120,28 +146,45 @@ public final class HistoryStore: ObservableObject {
     /// query 去掉首尾空白后为空表示不按关键词过滤；否则对文本项做不区分大小写的子串匹配，
     /// 图片项只匹配来源 app 名称。
     public func filtered(query: String, kind: ClipItem.Kind?) -> [ClipItem] {
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return items.filter { item in
-            if let kind, item.kind != kind { return false }
-            if needle.isEmpty { return true }
-            switch item.kind {
-            case .text:
-                return (item.text ?? "").localizedCaseInsensitiveContains(needle)
-            case .image:
-                return (item.sourceAppName ?? "").localizedCaseInsensitiveContains(needle)
-            }
+        filter(items, query: query, kind: kind)
+    }
+
+    /// 对给定的一组条目做同样的过滤（`items` 即将变化、还没赋值时用）。
+    public func filter(_ items: [ClipItem], query: String, kind: ClipItem.Kind? = nil) -> [ClipItem] {
+        search.filter(items, query: query, kind: kind)
+    }
+
+    /// 搜索时缓存的小写文本占内存，面板关掉后可以丢掉。
+    public func releaseSearchCache() {
+        search.removeAll()
+    }
+
+    /// 把还没写的改动同步写入磁盘，并等后台正在进行的写入结束（退出前调用）。
+    public func flush() {
+        let pending = dirty
+        dirty = false
+        let snapshot = items, url = indexURL
+        saveQueue.sync {
+            if pending { Self.write(snapshot, to: url) }
         }
     }
 
-    /// 立即把索引同步写入磁盘（退出前调用）。
-    public func flush() {
-        save()
+    /// 内容哈希，线程安全。
+    public static func contentHash(of data: Data) -> String {
+        sha256Hex(data)
     }
 
     // MARK: - Private
 
     private static func sha256Hex(_ data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        let digits = Array("0123456789abcdef".utf8)
+        var hex = [UInt8]()
+        hex.reserveCapacity(64)
+        for byte in SHA256.hash(data: data) {
+            hex.append(digits[Int(byte >> 4)])
+            hex.append(digits[Int(byte & 15)])
+        }
+        return String(decoding: hex, as: UTF8.self)
     }
 
     private static func sorted(_ items: [ClipItem]) -> [ClipItem] {
@@ -194,11 +237,12 @@ public final class HistoryStore: ObservableObject {
         try? FileManager.default.removeItem(at: imagesDirectory.appendingPathComponent(file))
     }
 
-    private func load() {
+    /// 返回索引文件里的条目数（包含随后被丢弃的）。
+    private func load() -> Int {
         guard let data = try? Data(contentsOf: indexURL),
               let decoded = try? JSONDecoder().decode([ClipItem].self, from: data) else {
             items = []
-            return
+            return 0
         }
         let fileManager = FileManager.default
         let valid = decoded.filter { item in
@@ -207,11 +251,26 @@ public final class HistoryStore: ObservableObject {
             return fileManager.fileExists(atPath: imagesDirectory.appendingPathComponent(file).path)
         }
         items = Self.sorted(valid)
+        return decoded.count
     }
 
+    /// 记下有改动，稍后合并成一次在后台写盘。
     private func save() {
-        let encoder = JSONEncoder()
-        guard let data = try? encoder.encode(items) else { return }
-        try? data.write(to: indexURL, options: .atomic)
+        dirty = true
+        guard !saveScheduled else { return }
+        saveScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + saveDelay) { [weak self] in
+            guard let self else { return }
+            self.saveScheduled = false
+            guard self.dirty else { return }
+            self.dirty = false
+            let snapshot = self.items, url = self.indexURL
+            self.saveQueue.async { Self.write(snapshot, to: url) }
+        }
+    }
+
+    private static func write(_ items: [ClipItem], to url: URL) {
+        guard let data = try? JSONEncoder().encode(items) else { return }
+        try? data.write(to: url, options: .atomic)
     }
 }

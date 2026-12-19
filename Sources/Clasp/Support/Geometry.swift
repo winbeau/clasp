@@ -1,4 +1,5 @@
 import AppKit
+import ClipboardKit
 
 extension NSScreen {
     var displayID: CGDirectDisplayID {
@@ -45,31 +46,80 @@ extension CGRect {
 }
 
 enum ImageIO {
-    static func pngData(_ image: CGImage) -> Data? {
-        NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
-    }
+    /// 由 AppDelegate 注入：本应用复制的图片直接登记进历史，不用再从剪贴板读回来。
+    static weak var monitor: ClipboardMonitor?
 
-    static func data(_ image: CGImage, format: String) -> Data? {
+    private static let workQueue = DispatchQueue(label: "clasp.image.encode", qos: .userInitiated)
+
+    /// 编码成 PNG 或 JPEG。线程安全。scale 用来写入 DPI，粘贴到别处时按点而不是按像素显示。
+    static func data(_ image: CGImage, format: String, scale: CGFloat = 1) -> Data? {
         let rep = NSBitmapImageRep(cgImage: image)
+        rep.size = NSSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale)
         if format == "jpg" {
             return rep.representation(using: .jpeg, properties: [.compressionFactor: 0.92])
         }
         return rep.representation(using: .png, properties: [:])
     }
 
-    /// 把图片写进系统剪贴板（PNG + TIFF），剪贴板监听会把它记入图片历史。
+    /// 把图片放进系统剪贴板并记入图片历史。立刻返回：编码在后台进行，见 PasteboardImage。
     static func copyToPasteboard(_ image: CGImage, scale: CGFloat) {
-        let rep = NSBitmapImageRep(cgImage: image)
-        rep.size = NSSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale)
-        let pb = NSPasteboard.general
-        pb.clearContents()
-        if let png = rep.representation(using: .png, properties: [:]) { pb.setData(png, forType: .png) }
-        if let tiff = rep.tiffRepresentation { pb.setData(tiff, forType: .tiff) }
+        let width = image.width, height = image.height
+        let start = CFAbsoluteTimeGetCurrent()
+        PasteboardImage.write(to: .general, makePNG: { data(image, format: "png", scale: scale) }, completion: { png in
+            #if DEBUG
+            NSLog("TIMING png %dx%d encoded in background after %.1f ms", width, height, (CFAbsoluteTimeGetCurrent() - start) * 1000)
+            #endif
+            guard let png else { return }
+            monitor?.recordOwnImage(pngData: png, pixelWidth: width, pixelHeight: height,
+                                    sourceBundleID: Bundle.main.bundleIdentifier, sourceAppName: "Clasp")
+        })
+        monitor?.skipCurrentChange()
     }
 
     static func copyToPasteboard(text: String) {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(text, forType: .string)
+    }
+
+    /// 按设置里的格式存进保存文件夹。编码和写盘在后台，结束后在主线程回调。
+    static func save(_ image: CGImage, completion: @escaping (Result<URL, Error>) -> Void) {
+        let format = Prefs.shared.imageFormat
+        let url = Prefs.shared.outputURL(ext: format)
+        workQueue.async {
+            let result = Result<URL, Error> {
+                guard let data = data(image, format: format) else { throw CocoaError(.fileWriteUnknown) }
+                try data.write(to: url, options: .atomic)
+                return url
+            }
+            DispatchQueue.main.async { completion(result) }
+        }
+    }
+
+    /// 存图并用提示条报告结果。
+    static func saveWithToast(_ image: CGImage) {
+        save(image) { result in
+            switch result {
+            case .success:
+                Toast.show("已保存")
+            case .failure(let error):
+                NSLog("Clasp: 保存失败 %@", "\(error)")
+                Toast.show("保存失败", symbol: "exclamationmark.triangle.fill")
+            }
+        }
+    }
+
+    /// 把裁出来的图复制成独立的位图。
+    /// CGImage.cropping 得到的图仍然引用整张原图的像素：从整屏截图里裁一小块贴到桌面，
+    /// 这一小块会让几十 MB 的整屏画面一直留在内存里。复制一份之后原图就能释放。
+    static func detached(_ image: CGImage) -> CGImage {
+        guard let space = image.colorSpace, space.model == .rgb,
+              let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        else { return image }
+        context.interpolationQuality = .none
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return context.makeImage() ?? image
     }
 }

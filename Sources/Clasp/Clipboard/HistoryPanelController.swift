@@ -99,6 +99,7 @@ final class HistoryPanelController: NSObject, NSWindowDelegate {
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         panel.orderOut(nil)
+        store.releaseSearchCache()
     }
 
     func windowDidResignKey(_ notification: Notification) {

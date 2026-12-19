@@ -99,20 +99,6 @@ final class CaptureSession {
         }
     }
 
-    /// 按设置里的格式存进保存文件夹。
-    static func save(_ image: CGImage) {
-        let format = Prefs.shared.imageFormat
-        let url = Prefs.shared.outputURL(ext: format)
-        do {
-            guard let data = ImageIO.data(image, format: format) else { throw CocoaError(.fileWriteUnknown) }
-            try data.write(to: url, options: .atomic)
-            Toast.show("已保存")
-        } catch {
-            NSLog("Clasp: 保存失败 %@", "\(error)")
-            Toast.show("保存失败", symbol: "exclamationmark.triangle.fill")
-        }
-    }
-
     func perform(_ action: CaptureAction, in view: OverlayView) {
         switch action {
         case .cancel:
@@ -136,12 +122,13 @@ final class CaptureSession {
             guard let image = view.croppedImage(), let frame = view.selectionOnScreen else { return }
             let scale = view.shot.scale
             finish(restoreFocus: false)
-            PinManager.shared.pin(image: image, scale: scale, at: frame)
+            // 贴图会长期留着，别让它拖住整屏截图的内存。
+            PinManager.shared.pin(image: ImageIO.detached(image), scale: scale, at: frame)
 
         case .save:
             guard let image = view.croppedImage() else { return }
             finish()
-            CaptureSession.save(image)
+            ImageIO.saveWithToast(image)
 
         case .record:
             guard let frame = view.selectionOnScreen else { return }

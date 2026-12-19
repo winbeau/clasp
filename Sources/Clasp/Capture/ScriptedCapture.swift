@@ -43,7 +43,7 @@ enum ScriptedCapture {
             let action = query["do"] ?? "save"
             Task { @MainActor in
                 do {
-                    let shots = try await ScreenGrabber.grabAll()
+                    let shots = try await ScreenGrabber.grabAll(only: screen)
                     guard let shot = shots.first(where: { $0.screen.displayID == screen.displayID }) else { return }
                     let s = shot.scale
                     let pixels = CGRect(x: (rect.minX - screen.frame.minX) * s, y: (screen.frame.maxY - rect.maxY) * s,
@@ -54,9 +54,9 @@ enum ScriptedCapture {
                         ImageIO.copyToPasteboard(image, scale: s)
                         Toast.show("已复制")
                     case "pin":
-                        PinManager.shared.pin(image: image, scale: s, at: rect)
+                        PinManager.shared.pin(image: ImageIO.detached(image), scale: s, at: rect)
                     default:
-                        CaptureSession.save(image)
+                        ImageIO.saveWithToast(image)
                     }
                 } catch {
                     NSLog("Clasp: 截图失败 %@", "\(error)")

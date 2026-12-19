@@ -1,9 +1,12 @@
 import AppKit
 import ClipboardKit
+import Combine
 import SwiftUI
 
 final class HistoryViewModel: ObservableObject {
-    @Published var query = "" { didSet { fixSelection() } }
+    @Published var query = "" { didSet { recompute(items: store.items) } }
+    /// 当前显示的条目。只在查询或历史变化时重新过滤一次，界面重绘、按方向键都直接用这份结果。
+    @Published private(set) var visible: [ClipItem] = []
     @Published var selectedID: UUID?
     /// 每次打开面板加一，用来让搜索框重新获得焦点。
     @Published var focusToken = 0
@@ -14,12 +17,14 @@ final class HistoryViewModel: ObservableObject {
     var onPin: (ClipItem) -> Void = { _ in }
     var onClose: () -> Void = {}
     var onSettings: () -> Void = {}
+    private var storeObserver: AnyCancellable?
 
     init(store: HistoryStore) {
         self.store = store
+        visible = store.items
+        // $items 在赋值之前发出新值，所以用收到的这份，而不是读 store.items。
+        storeObserver = store.$items.sink { [weak self] items in self?.recompute(items: items) }
     }
-
-    var visible: [ClipItem] { store.filtered(query: query, kind: nil) }
 
     var selected: ClipItem? {
         guard let selectedID else { return nil }
@@ -27,16 +32,15 @@ final class HistoryViewModel: ObservableObject {
     }
 
     func reset() {
-        query = ""
+        if query.isEmpty { recompute(items: store.items) } else { query = "" }
         selectedID = visible.first?.id
         focusToken += 1
     }
 
     func move(_ delta: Int) {
-        let items = visible
-        guard !items.isEmpty else { return }
-        let index = items.firstIndex { $0.id == selectedID } ?? -1
-        selectedID = items[min(max(index + delta, 0), items.count - 1)].id
+        guard !visible.isEmpty else { return }
+        let index = visible.firstIndex { $0.id == selectedID } ?? -1
+        selectedID = visible[min(max(index + delta, 0), visible.count - 1)].id
     }
 
     func deleteSelected() {
@@ -47,15 +51,16 @@ final class HistoryViewModel: ObservableObject {
         selectedID = next
     }
 
-    private func fixSelection() {
-        let items = visible
-        if !items.contains(where: { $0.id == selectedID }) { selectedID = items.first?.id }
+    private func recompute(items: [ClipItem]) {
+        visible = store.filter(items, query: query)
+        if !visible.contains(where: { $0.id == selectedID }) { selectedID = visible.first?.id }
     }
 }
 
 struct HistoryView: View {
     @ObservedObject var model: HistoryViewModel
-    @ObservedObject var store: HistoryStore
+    /// 列表内容来自 model.visible，这里只用 store 取图片路径和执行操作，不需要订阅它。
+    let store: HistoryStore
     @FocusState private var searchFocused: Bool
     @State private var confirmClear = false
 
@@ -250,7 +255,7 @@ final class ThumbnailCache {
             let options: [CFString: Any] = [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
                 kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: 520,
+                kCGImageSourceThumbnailMaxPixelSize: 440,
             ]
             guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
             return NSImage(cgImage: cg, size: NSSize(width: cg.width / 2, height: cg.height / 2))
@@ -275,6 +280,12 @@ final class AppIconCache {
 }
 
 enum RelativeTime {
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "M月d日"
+        return formatter
+    }()
+
     static func string(for date: Date) -> String {
         let seconds = Int(Date().timeIntervalSince(date))
         switch seconds {
@@ -283,9 +294,7 @@ enum RelativeTime {
         case ..<86400: return "\(seconds / 3600) 小时"
         case ..<(86400 * 30): return "\(seconds / 86400) 天"
         default:
-            let formatter = DateFormatter()
-            formatter.dateFormat = "M月d日"
-            return formatter.string(from: date)
+            return dayFormatter.string(from: date)
         }
     }
 }

@@ -93,16 +93,7 @@ final class PinController: NSObject, NSWindowDelegate {
     }
 
     @objc func save() {
-        let format = Prefs.shared.imageFormat
-        let url = Prefs.shared.outputURL(ext: format)
-        do {
-            guard let data = ImageIO.data(image, format: format) else { throw CocoaError(.fileWriteUnknown) }
-            try data.write(to: url, options: .atomic)
-            Toast.show("已保存")
-        } catch {
-            NSLog("Clasp: 保存失败 %@", "\(error)")
-            Toast.show("保存失败", symbol: "exclamationmark.triangle.fill")
-        }
+        ImageIO.saveWithToast(image)
     }
 
     /// 贴图一出现就在后台识别文字，之后鼠标移到文字上就能直接拖选。
