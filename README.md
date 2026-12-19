@@ -6,17 +6,17 @@
 
 **Clipboard history, screenshots, pins and screen recording — one paperclip in your Mac's menu bar.**
 
-[![Release](https://img.shields.io/github/v/release/matrevi/clasp?color=2F7BF6&label=release)](https://github.com/matrevi/clasp/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/matrevi/clasp/total?color=30B0C7)](https://github.com/matrevi/clasp/releases)
+[![Release](https://img.shields.io/github/v/release/winbeau/clasp?color=2F7BF6&label=release)](https://github.com/winbeau/clasp/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/winbeau/clasp/total?color=30B0C7)](https://github.com/winbeau/clasp/releases)
 [![macOS](https://img.shields.io/badge/macOS-26%2B-000000?logo=apple&logoColor=white)](#install)
 [![Swift](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)](Package.swift)
-[![License: MIT](https://img.shields.io/github/license/matrevi/clasp?color=A78BFA)](LICENSE)
+[![License: MIT](https://img.shields.io/github/license/winbeau/clasp?color=A78BFA)](LICENSE)
 
-**[Website & interactive demo](https://matrevi.com/clasp/)** · English · [简体中文](README.zh-CN.md)
+**[Website & interactive demo](https://winbeau.github.io/clasp/)** · English · [简体中文](README.zh-CN.md)
 
 <img src="docs/images/demo-shot.png" width="880" alt="Clasp demo: a region is selected, its text lines are recognized, and the toolbar offers pin, save and copy">
 
-<sub>Images here come from the <a href="https://matrevi.com/clasp/">interactive demo page</a>, an HTML re-creation of the app with made-up content — not captures of a real desktop.</sub>
+<sub>Images here come from the <a href="https://winbeau.github.io/clasp/">interactive demo page</a>, an HTML re-creation of the app with made-up content — not captures of a real desktop.</sub>
 
 </div>
 
@@ -40,7 +40,7 @@
 
 ## Install
 
-Download **Clasp-<version>.dmg** from the [latest release](https://github.com/matrevi/clasp/releases/latest), open it, drag **Clasp** into **Applications**, then run this once — the app is ad-hoc signed, and macOS blocks the first launch otherwise:
+Download **Clasp-<version>.dmg** from the [latest release](https://github.com/winbeau/clasp/releases/latest), open it, drag **Clasp** into **Applications**, then run this once — the app is ad-hoc signed, and macOS blocks the first launch otherwise:
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Clasp.app"

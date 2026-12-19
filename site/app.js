@@ -141,7 +141,7 @@ let items = [
   { kind: 'text', mono: true, text: 'git commit -m "feat: glass panel"', c: '#1d1d1f', age: 1 },
   { kind: 'image', art: 'dunes', w: 2880, h: 1800, c: '#2F7BF6', age: 3 },
   { kind: 'text', text: { en: 'Review the capture overlay on Friday at 3 pm', zh: '周五下午三点评审截图遮罩的交互' }, c: '#FFCC00', age: 8 },
-  { kind: 'text', mono: true, text: 'https://github.com/matrevi/clasp', c: '#30B0C7', age: 14 },
+  { kind: 'text', mono: true, text: 'https://github.com/winbeau/clasp', c: '#30B0C7', age: 14 },
   { kind: 'image', art: 'chart', w: 1200, h: 800, c: '#A78BFA', age: 26 },
   { kind: 'text', mono: true, text: '#2F7BF6', c: '#FF453A', age: 41 },
 ];

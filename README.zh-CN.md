@@ -6,17 +6,17 @@
 
 **剪贴板历史、截图、贴图和录屏，收进 Mac 菜单栏里的一枚回形针。**
 
-[![Release](https://img.shields.io/github/v/release/matrevi/clasp?color=2F7BF6&label=release)](https://github.com/matrevi/clasp/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/matrevi/clasp/total?color=30B0C7)](https://github.com/matrevi/clasp/releases)
+[![Release](https://img.shields.io/github/v/release/winbeau/clasp?color=2F7BF6&label=release)](https://github.com/winbeau/clasp/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/winbeau/clasp/total?color=30B0C7)](https://github.com/winbeau/clasp/releases)
 [![macOS](https://img.shields.io/badge/macOS-26%2B-000000?logo=apple&logoColor=white)](#安装)
 [![Swift](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)](Package.swift)
-[![License: MIT](https://img.shields.io/github/license/matrevi/clasp?color=A78BFA)](LICENSE)
+[![License: MIT](https://img.shields.io/github/license/winbeau/clasp?color=A78BFA)](LICENSE)
 
-**[官网与可交互演示](https://matrevi.com/clasp/)** · [English](README.md) · 简体中文
+**[官网与可交互演示](https://winbeau.github.io/clasp/)** · [English](README.md) · 简体中文
 
 <img src="docs/images/demo-shot.zh-CN.png" width="880" alt="Clasp 演示：框选一块区域，识别出其中每一行文字，工具条上可以贴图、保存、复制">
 
-<sub>这里的图来自<a href="https://matrevi.com/clasp/">可交互演示页</a>，是用 HTML 按应用的交互复刻的，内容全是编的，不是真实桌面的截图。</sub>
+<sub>这里的图来自<a href="https://winbeau.github.io/clasp/">可交互演示页</a>，是用 HTML 按应用的交互复刻的，内容全是编的，不是真实桌面的截图。</sub>
 
 </div>
 
@@ -40,7 +40,7 @@
 
 ## 安装
 
-从 [最新 Release](https://github.com/matrevi/clasp/releases/latest) 下载 **Clasp-<版本>.dmg**，打开后把 **Clasp** 拖进「应用程序」，然后执行一次下面的命令。应用只做了 ad-hoc 签名，不清掉隔离标记的话，首次打开会被 macOS 拦下：
+从 [最新 Release](https://github.com/winbeau/clasp/releases/latest) 下载 **Clasp-<版本>.dmg**，打开后把 **Clasp** 拖进「应用程序」，然后执行一次下面的命令。应用只做了 ad-hoc 签名，不清掉隔离标记的话，首次打开会被 macOS 拦下：
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Clasp.app"
