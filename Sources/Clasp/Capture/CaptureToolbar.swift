@@ -16,47 +16,77 @@ struct CaptureToolbar: View {
                         .controlSize(.small)
                         .frame(width: 32, height: 30)
                 } else {
-                    tool("text.viewfinder", help: "识别文字  ⌘E", action: .ocr, active: ocrActive)
+                    ToolButton(symbol: "text.viewfinder", help: "识别文字  ⌘E", active: ocrActive) { onAction(.ocr) }
                 }
-                tool("pin", help: "贴到桌面  ⌘T", action: .pin)
-                tool("arrow.down.to.line", help: "保存  ⌘S", action: .save)
-                tool("xmark", help: "取消  Esc", action: .cancel)
-                primary(ocrActive ? "复制文字" : "复制", tint: .accentColor, help: "复制  ⌘C", action: .copy)
+                ToolButton(symbol: "pin", help: "贴到桌面  ⌘T") { onAction(.pin) }
+                ToolButton(symbol: "arrow.down.to.line", help: "保存  ⌘S") { onAction(.save) }
+                ToolButton(symbol: "xmark", help: "取消  Esc") { onAction(.cancel) }
+                PrimaryButton(title: ocrActive ? "复制文字" : "复制", tint: .accentColor, help: "复制  ⌘C") { onAction(.copy) }
 
             case .record:
-                tool("xmark", help: "取消  Esc", action: .cancel)
-                primary("录制", tint: .red, help: "开始录制  ↩", action: .record)
+                ToolButton(symbol: "xmark", help: "取消  Esc") { onAction(.cancel) }
+                PrimaryButton(title: "录制", tint: .red, help: "开始录制  ↩") { onAction(.record) }
             }
         }
         .padding(5)
         .glassEffect(.regular.interactive(), in: .capsule)
         .padding(4)
     }
+}
 
-    private func tool(_ symbol: String, help: String, action: CaptureAction, active: Bool = false) -> some View {
-        Button { onAction(action) } label: {
+/// 工具条上的图标按钮：悬停时浮出一块底色。
+private struct ToolButton: View {
+    let symbol: String
+    let help: String
+    var active = false
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(active ? Color.accentColor : Color.primary)
                 .frame(width: 32, height: 30)
-                .background(active ? Color.accentColor.opacity(0.16) : .clear, in: .capsule)
+                .background(background, in: .capsule)
                 .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressFeedbackStyle())
+        .trackHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.12), value: hovering)
         .help(help)
     }
 
-    private func primary(_ title: String, tint: Color, help: String, action: CaptureAction) -> some View {
-        Button { onAction(action) } label: {
+    private var background: Color {
+        if active { return Color.accentColor.opacity(hovering ? 0.26 : 0.16) }
+        return Color.primary.opacity(hovering ? 0.12 : 0)
+    }
+}
+
+/// 工具条右端的主按钮：悬停时变亮并稍微放大。
+private struct PrimaryButton: View {
+    let title: String
+    let tint: Color
+    let help: String
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
             Text(title)
                 .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14)
                 .frame(height: 30)
                 .background(tint.gradient, in: .capsule)
+                .brightness(hovering ? 0.08 : 0)
+                .shadow(color: tint.opacity(hovering ? 0.45 : 0), radius: 6, y: 1)
                 .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressFeedbackStyle())
+        .scaleEffect(hovering ? 1.03 : 1)
+        .trackHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.14), value: hovering)
         .padding(.leading, 4)
         .help(help)
     }

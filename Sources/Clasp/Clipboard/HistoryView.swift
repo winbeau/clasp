@@ -63,6 +63,7 @@ struct HistoryView: View {
     let store: HistoryStore
     @FocusState private var searchFocused: Bool
     @State private var confirmClear = false
+    @State private var moreHovering = false
 
     var body: some View {
         let items = model.visible
@@ -103,14 +104,17 @@ struct HistoryView: View {
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 13, weight: .semibold))
-                    .frame(width: 24, height: 24)
+                    .frame(width: 26, height: 26)
+                    .background(Color.primary.opacity(moreHovering ? 0.1 : 0), in: .circle)
                     .contentShape(.circle)
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(moreHovering ? .primary : .secondary)
             .fixedSize()
+            .trackHover { moreHovering = $0 }
+            .animation(.easeOut(duration: 0.12), value: moreHovering)
         }
         .padding(.leading, 18)
         .padding(.trailing, 12)
@@ -182,10 +186,10 @@ private struct HistoryRow: View {
         .foregroundStyle(selected ? Color.white : Color.primary)
         .background(
             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(selected ? Color.accentColor.opacity(0.92) : Color.primary.opacity(hovering ? 0.06 : 0))
+                .fill(selected ? Color.accentColor.opacity(hovering ? 1 : 0.92) : Color.primary.opacity(hovering ? 0.08 : 0))
         )
         .contentShape(.rect)
-        .onHover { hovering = $0 }
+        .trackHover { hovering = $0 }
     }
 
     @ViewBuilder private var content: some View {

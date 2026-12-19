@@ -36,6 +36,20 @@ enum DebugHarness {
                 session.perform(action, in: view)
                 NSLog("TIMING action %@ blocked main for %.1f ms", query["name"] ?? "", (CFAbsoluteTimeGetCurrent() - start) * 1000)
             }
+        case "debug-hover":
+            // 让当前所有窗口里第 index 个悬停跟踪视图进入「鼠标在上面」的状态，检查悬停样式。
+            func collect(_ view: NSView, into found: inout [NSView]) {
+                if String(describing: type(of: view)).contains("TrackingView") { found.append(view) }
+                view.subviews.forEach { collect($0, into: &found) }
+            }
+            var found: [NSView] = []
+            for window in NSApp.windows where window.isVisible {
+                if let content = window.contentView { collect(content, into: &found) }
+            }
+            NSLog("HOVER trackers found: %d", found.count)
+            if let index = query["index"].flatMap({ Int($0) }), found.indices.contains(index) {
+                found[index].mouseEntered(with: NSEvent())
+            }
         case "debug-hud":
             // 不真的录屏，只把录屏控制条摆出来看样子。
             guard let screen = NSScreen.main else { break }

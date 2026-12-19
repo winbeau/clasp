@@ -76,6 +76,7 @@ private struct RecordingBar: View {
     @ObservedObject var model: RecordingHUDModel
     let onStop: () -> Void
     @State private var pulse = false
+    @State private var stopHovering = false
 
     var body: some View {
         HStack(spacing: 9) {
@@ -98,17 +99,25 @@ private struct RecordingBar: View {
 
             // 这个面板不会成为当前窗口，系统的按钮样式在非当前窗口里会被画成灰色，
             // 所以停止按钮自己画：红色圆钮加白色方块，任何时候都是这个样子。
-            RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                .fill(.white)
-                .frame(width: 10, height: 10)
-                .frame(width: 28, height: 28)
-                .background(Color.red.gradient, in: .circle)
-                .opacity(model.startDate == nil ? 0.5 : 1)
-                .contentShape(.circle)
-                .onTapGesture { if model.startDate != nil { onStop() } }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel("停止")
-                .help("停止")
+            Button {
+                if model.startDate != nil { onStop() }
+            } label: {
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                    .fill(.white)
+                    .frame(width: 10, height: 10)
+                    .frame(width: 28, height: 28)
+                    .background(Color.red.gradient, in: .circle)
+                    .brightness(stopHovering ? 0.1 : 0)
+                    .shadow(color: Color.red.opacity(stopHovering ? 0.5 : 0), radius: 6, y: 1)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(PressFeedbackStyle())
+            .scaleEffect(stopHovering ? 1.08 : 1)
+            .opacity(model.startDate == nil ? 0.5 : 1)
+            .trackHover { stopHovering = $0 }
+            .animation(.easeOut(duration: 0.14), value: stopHovering)
+            .accessibilityLabel("停止")
+            .help("停止")
         }
         .padding(.leading, 14)
         .padding(.trailing, 5)
