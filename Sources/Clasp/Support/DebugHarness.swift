@@ -38,18 +38,48 @@ enum DebugHarness {
             }
         case "debug-hover":
             // 让当前所有窗口里第 index 个悬停跟踪视图进入「鼠标在上面」的状态，检查悬停样式。
-            func collect(_ view: NSView, into found: inout [NSView]) {
-                if String(describing: type(of: view)).contains("TrackingView") { found.append(view) }
-                view.subviews.forEach { collect($0, into: &found) }
-            }
-            var found: [NSView] = []
-            for window in NSApp.windows where window.isVisible {
-                if let content = window.contentView { collect(content, into: &found) }
-            }
-            NSLog("HOVER trackers found: %d", found.count)
+            let found = hoverTrackers()
             if let index = query["index"].flatMap({ Int($0) }), found.indices.contains(index) {
-                found[index].mouseEntered(with: NSEvent())
+                if query["real"] == "1" {
+                    // 走真实的进入事件：先假定鼠标在这个视图中心，再假定在窗口外，两次都应判断正确。
+                    let tracker = found[index]
+                    let frame = tracker.convert(tracker.bounds, to: nil)
+                    HoverTrackingView.debugMouseInWindow = NSPoint(x: frame.midX, y: frame.midY)
+                    tracker.mouseEntered(with: NSEvent())
+                    let atCenter = tracker.isInside
+                    tracker.mouseExited(with: NSEvent())
+                    HoverTrackingView.debugMouseInWindow = NSPoint(x: -500, y: -500)
+                    tracker.mouseEntered(with: NSEvent())
+                    NSLog("HOVER real atCenter=%d away=%d", atCenter ? 1 : 0, tracker.isInside ? 1 : 0)
+                    HoverTrackingView.debugMouseInWindow = nil
+                } else {
+                    found[index].debugForceInside()
+                }
             }
+            NSLog("HOVER trackers=%d inside=%d", found.count, found.filter(\.isInside).count)
+        case "debug-scroll":
+            // 把可见窗口里的第一个滚动视图滚动 dy 点，再报告还有几个跟踪视图认为鼠标在自己上面。
+            func firstScrollView(in view: NSView) -> NSScrollView? {
+                if let scroll = view as? NSScrollView { return scroll }
+                for sub in view.subviews { if let hit = firstScrollView(in: sub) { return hit } }
+                return nil
+            }
+            // mouse=x,y：假装鼠标在窗口坐标的这个位置（左下角为原点）。
+            let fake = (query["mouse"] ?? "").split(separator: ",").compactMap { Double($0) }
+            HoverTrackingView.debugMouseInWindow = fake.count == 2 ? NSPoint(x: fake[0], y: fake[1]) : nil
+            let scroll = NSApp.windows.lazy.filter(\.isVisible).compactMap { $0.contentView.flatMap(firstScrollView) }.first
+            if let scroll {
+                var origin = scroll.contentView.bounds.origin
+                origin.y += CGFloat(Double(query["dy"] ?? "") ?? 120)
+                scroll.contentView.scroll(to: origin)
+                scroll.reflectScrolledClipView(scroll.contentView)
+            }
+            let found = hoverTrackers()
+            for tracker in found where tracker.isInside {
+                NSLog("HOVERIN inWindow=%@", NSStringFromRect(tracker.convert(tracker.bounds, to: nil)))
+            }
+            NSLog("HOVER scrolled=%@ trackers=%d inside=%d inScrollView=%d", scroll == nil ? "no" : "yes", found.count,
+                  found.filter(\.isInside).count, found.filter { $0.enclosingScrollView != nil }.count)
         case "debug-hud":
             // 不真的录屏，只把录屏控制条摆出来看样子。
             guard let screen = NSScreen.main else { break }
@@ -91,6 +121,18 @@ enum DebugHarness {
             return false
         }
         return true
+    }
+
+    private static func hoverTrackers() -> [HoverTrackingView] {
+        func collect(_ view: NSView, into found: inout [HoverTrackingView]) {
+            if let tracker = view as? HoverTrackingView { found.append(tracker) }
+            view.subviews.forEach { collect($0, into: &found) }
+        }
+        var found: [HoverTrackingView] = []
+        for window in NSApp.windows where window.isVisible {
+            if let content = window.contentView { collect(content, into: &found) }
+        }
+        return found
     }
 
     /// 把本应用每个可见窗口的内容渲染成 PNG（不经过屏幕捕获，所以玻璃的背景折射不会出现在图里）。
