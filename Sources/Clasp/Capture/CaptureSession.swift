@@ -44,6 +44,7 @@ final class CaptureSession {
                 let session = CaptureSession(mode: mode, shots: shots, previousApp: previous)
                 current = session
                 session.present()
+                TextRecognizer.prewarm(after: 0)
             } catch {
                 NSLog("Clasp: 截图失败 %@", "\(error)")
                 Toast.show("截图失败", symbol: "exclamationmark.triangle.fill")
@@ -121,9 +122,10 @@ final class CaptureSession {
         case .pin:
             guard let image = view.croppedImage(), let frame = view.selectionOnScreen else { return }
             let scale = view.shot.scale
+            let text = view.textTask()
             finish(restoreFocus: false)
             // 贴图会长期留着，别让它拖住整屏截图的内存。
-            PinManager.shared.pin(image: ImageIO.detached(image), scale: scale, at: frame)
+            PinManager.shared.pin(image: ImageIO.detached(image), scale: scale, at: frame, text: text)
 
         case .save:
             guard let image = view.croppedImage() else { return }

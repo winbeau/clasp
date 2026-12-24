@@ -106,6 +106,25 @@ enum DebugHarness {
             mouse(.leftMouseDragged, (n[0] + n[2]) / 2, (n[1] + n[3]) / 2)
             mouse(.leftMouseDragged, n[2], n[3])
             mouse(.leftMouseUp, n[2], n[3])
+        case "debug-pins":
+            for line in PinManager.shared.debugSummaries { NSLog("PININFO %@", line) }
+            // drag=x1,y1,x2,y2（窗口坐标）：在最后一张贴图上按下并拖动，走窗口的完整事件分发。
+            let n = (query["drag"] ?? "").split(separator: ",").compactMap { Double($0) }
+            if n.count == 4, let window = PinManager.shared.debugWindows.last {
+                func mouse(_ type: NSEvent.EventType, _ x: Double, _ y: Double) {
+                    if let event = NSEvent.mouseEvent(with: type, location: CGPoint(x: x, y: y), modifierFlags: [],
+                                                      timestamp: ProcessInfo.processInfo.systemUptime,
+                                                      windowNumber: window.windowNumber, context: nil,
+                                                      eventNumber: 0, clickCount: 1, pressure: 1) {
+                        NSApp.sendEvent(event)
+                    }
+                }
+                mouse(.leftMouseDown, n[0], n[1])
+                mouse(.leftMouseDragged, (n[0] + n[2]) / 2, (n[1] + n[3]) / 2)
+                mouse(.leftMouseDragged, n[2], n[3])
+                mouse(.leftMouseUp, n[2], n[3])
+                for line in PinManager.shared.debugSummaries { NSLog("PININFO after drag: %@", line) }
+            }
         case "debug-key":
             // 合成一次按键，走 NSApp.sendEvent 的完整分发（包括主菜单的快捷键匹配），检查按键最终落到哪里。
             guard let code = query["code"].flatMap({ UInt16($0) }), let window = NSApp.keyWindow else { break }

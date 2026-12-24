@@ -6,9 +6,14 @@ final class PinManager {
 
     private var pins: [PinController] = []
     var count: Int { pins.count }
+    #if DEBUG
+    var debugSummaries: [String] { pins.map(\.debugSummary) }
+    var debugWindows: [NSWindow] { pins.map(\.debugWindow) }
+    #endif
 
     /// 把图片贴到桌面。frame 是 Cocoa 全局坐标；不给时贴在鼠标位置。
-    func pin(image: CGImage, scale: CGFloat, at frame: CGRect? = nil) {
+    /// text：这张图已经在进行或完成的文字识别（截图时提前开始的），有的话贴图直接用它。
+    func pin(image: CGImage, scale: CGFloat, at frame: CGRect? = nil, text: Task<[OCRLine], Never>? = nil) {
         let size = CGSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale)
         var target: CGRect
         if let frame {
@@ -19,7 +24,7 @@ final class PinManager {
                             width: size.width, height: size.height)
             if let visible = NSScreen.underMouse?.visibleFrame { target = target.clamped(to: visible) }
         }
-        let controller = PinController(image: image, baseSize: size, frame: target)
+        let controller = PinController(image: image, baseSize: size, frame: target, text: text)
         pins.append(controller)
         controller.show()
     }

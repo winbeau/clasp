@@ -136,6 +136,12 @@ final class OCRLayerView: NSView {
         onSelectionChange?()
     }
 
+    #if DEBUG
+    var debugLineRects: String {
+        lines.prefix(4).map { "\"\($0.text.prefix(24))\"@\(NSStringFromRect(convert(rect(for: $0), to: nil)))" }.joined(separator: " | ")
+    }
+    #endif
+
     // MARK: - 鼠标
 
     override func hitTest(_ point: NSPoint) -> NSView? {

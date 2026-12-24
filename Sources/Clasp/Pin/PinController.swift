@@ -14,12 +14,15 @@ final class PinController: NSObject, NSWindowDelegate {
     private let view: PinView
     private var ocrView: OCRLayerView?
     private var ocrBusy = false
+    /// 截图时已经开始的识别；没有就自己识别。
+    private var pendingText: Task<[OCRLine], Never>?
     /// 是否把识别出的每一行都标出来（⌘E 切换）。不标出来时文字照样可以选。
     private var textBoxesShown = false
 
-    init(image: CGImage, baseSize: CGSize, frame: CGRect) {
+    init(image: CGImage, baseSize: CGSize, frame: CGRect, text: Task<[OCRLine], Never>? = nil) {
         self.image = image
         self.baseSize = baseSize
+        pendingText = text
         panel = PinPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
                          backing: .buffered, defer: false)
         view = PinView(frame: CGRect(origin: .zero, size: frame.size), image: image)
@@ -100,9 +103,26 @@ final class PinController: NSObject, NSWindowDelegate {
     private func recognizeText() {
         guard ocrView == nil, !ocrBusy else { return }
         ocrBusy = true
+        // 平时零点几秒就识别完；要重新编译模型时可能十几秒，这时给个提示，免得以为文字选不了。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self, self.ocrBusy, self.panel.isVisible else { return }
+            self.view.showBadge("识别文字…")
+        }
         Task { @MainActor in
-            let lines = (try? await TextRecognizer.recognize(self.image)) ?? []
+            #if DEBUG
+            let start = CFAbsoluteTimeGetCurrent()
+            let prefetched = self.pendingText != nil
+            defer { NSLog("TIMING pin text ready %.0f ms after pinning (prefetched=%d)", (CFAbsoluteTimeGetCurrent() - start) * 1000, prefetched ? 1 : 0) }
+            #endif
+            let lines: [OCRLine]
+            if let pending = self.pendingText {
+                lines = await pending.value
+                self.pendingText = nil
+            } else {
+                lines = (try? await TextRecognizer.recognize(self.image)) ?? []
+            }
             self.ocrBusy = false
+            self.view.hideBadge()
             guard self.panel.isVisible, !lines.isEmpty else {
                 self.textBoxesShown = false
                 return
@@ -144,6 +164,16 @@ final class PinController: NSObject, NSWindowDelegate {
 
     @objc private func closeFromMenu() { close() }
     @objc private func closeAllFromMenu() { PinManager.shared.closeAll() }
+
+    #if DEBUG
+    /// 自测用：识别出了几行、第一行文字在窗口坐标里的位置、选中了什么。
+    var debugSummary: String {
+        guard let ocrView else { return "ocr=none busy=\(ocrBusy) frame=\(NSStringFromRect(panel.frame))" }
+        return "ocr=\(ocrView.lines.count) lines, key=\(panel.isKeyWindow), frame=\(NSStringFromRect(panel.frame)), "
+            + "selected=[\(ocrView.hasSelection ? ocrView.textForCopy : "")], " + ocrView.debugLineRects
+    }
+    var debugWindow: NSWindow { panel }
+    #endif
 
     func makeMenu() -> NSMenu {
         let menu = NSMenu()
@@ -218,14 +248,28 @@ final class PinView: NSView {
         layer?.borderColor = (focused ? NSColor.controlAccentColor : NSColor.white.withAlphaComponent(0.25)).cgColor
     }
 
-    func flashBadge(_ text: String) {
+    /// 左下角的小标签，一直显示到 hideBadge。
+    func showBadge(_ text: String) {
         badgeHide?.cancel()
+        let width = ceil((text as NSString).size(withAttributes: [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium),
+        ]).width) + 14
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         badge.string = text
-        badge.frame = CGRect(x: 8, y: 8, width: 46, height: 16)
+        badge.frame = CGRect(x: 8, y: 8, width: max(46, width), height: 16)
         badge.isHidden = false
         CATransaction.commit()
+    }
+
+    func hideBadge() {
+        badgeHide?.cancel()
+        badge.isHidden = true
+    }
+
+    /// 标签显示一下就消失（缩放比例）。
+    func flashBadge(_ text: String) {
+        showBadge(text)
         let work = DispatchWorkItem { [weak self] in self?.badge.isHidden = true }
         badgeHide = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9, execute: work)

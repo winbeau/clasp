@@ -438,6 +438,40 @@ final class OverlayView: NSView {
         return ocrView.textForCopy
     }
 
+    /// 选区一停下来就在后台开始识别，等按下 ⌘T 或 ⌘E 时结果多半已经有了。
+    private var textPrefetch: (rect: CGRect, task: Task<[OCRLine], Never>)?
+    private var prefetchDelay: DispatchWorkItem?
+    private var prefetchRect: CGRect?
+
+    private func schedulePrefetch() {
+        guard phase == .selected, session.mode == .screenshot, let sel = selection else {
+            prefetchDelay?.cancel()
+            prefetchRect = nil
+            return
+        }
+        // 这个选区已经识别过，或者已经排上了，就不用再排。
+        guard textPrefetch?.rect != sel, prefetchRect != sel else { return }
+        prefetchDelay?.cancel()
+        prefetchRect = sel
+        // 稍等一下再开始：用方向键连续微调选区时不必每一步都识别一次。
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.window?.isVisible == true, self.phase == .selected, self.selection == sel else { return }
+            _ = self.textTask()
+        }
+        prefetchDelay = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
+    }
+
+    /// 当前选区的识别任务；已经在跑或者跑完的直接复用。
+    func textTask() -> Task<[OCRLine], Never>? {
+        guard let sel = selection else { return nil }
+        if let textPrefetch, textPrefetch.rect == sel { return textPrefetch.task }
+        guard let image = croppedImage() else { return nil }
+        let task = Task.detached(priority: .userInitiated) { (try? await TextRecognizer.recognize(image)) ?? [] }
+        textPrefetch = (sel, task)
+        return task
+    }
+
     private func removeOCR() {
         ocrView?.removeFromSuperview()
         ocrView = nil
@@ -449,11 +483,11 @@ final class OverlayView: NSView {
             refresh()
             return
         }
-        guard !ocrBusy, let sel = selection, let image = croppedImage() else { return }
+        guard !ocrBusy, let sel = selection, let task = textTask() else { return }
         ocrBusy = true
         refresh()
         Task { @MainActor in
-            let lines = (try? await TextRecognizer.recognize(image)) ?? []
+            let lines = await task.value
             self.ocrBusy = false
             guard self.window?.isVisible == true, self.selection == sel, self.phase == .selected else {
                 self.refresh()
@@ -478,6 +512,7 @@ final class OverlayView: NSView {
     // MARK: - 绘制
 
     private func refresh() {
+        schedulePrefetch()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
