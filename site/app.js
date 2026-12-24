@@ -9,7 +9,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const ZH = {
   download: '下载', downloadMac: '下载 macOS 版',
   title: '<span>剪贴板历史、</span><span>截图、</span><span>贴图和录屏，</span><span>都在菜单栏的</span><span>一枚回形针里。</span>',
-  req: '1.0.0 版，需要 macOS 26 或更高版本。',
+  req: '1.0.1 版，需要 macOS 26 或更高版本。',
   'mb.app': '备忘录', 'mb.file': '文件', 'mb.edit': '编辑', 'mb.view': '显示', 'mb.window': '窗口',
   'w.notes': '备忘录', 'w.preview': 'dunes.png',
   'doc.h': '发版清单', 'doc.1': '周五上线剪贴板面板。', 'doc.2': '按 ⌘1 截图，再按 ⌘T 贴到桌面。', 'doc.3': '2026 年预算：¥128,400，已批准。',
